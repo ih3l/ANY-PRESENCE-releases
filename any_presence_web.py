@@ -7,11 +7,13 @@ import io
 import json
 import os
 import re
+import random
 import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, asdict
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -50,7 +52,7 @@ def apply_network(mode):
 
 APP_NAME = "ANY-PRESENCE"
 WINDOW_SIZE = (860, 580)  # the window has one fixed size
-APP_VERSION = "1.4.0" # app version @_@
+APP_VERSION = "1.4.1" # app version @_@
 DEFAULT_APP_ID = "1557320467474292756"  # used unless the person adds their own in Settings
 UPDATE_REPO = "ih3l/ANY-PRESENCE-releases"  # public repo used to check for the updates
 UPDATE_ASSET = "ANY-PRESENCE.exe"
@@ -1736,6 +1738,66 @@ def host_matches(url, hosts):
 
 
 LRCLIB = "https://lrclib.net/api"
+# LRCLIB asks clients to identify themselves and serialize requests with a short gap.
+LRCLIB_HEADERS = {"User-Agent": f"ANY-PRESENCE/{APP_VERSION} (https://github.com/ih3l/ANY-PRESENCE-releases)"}
+_LRCLIB_LOCK = threading.Lock()
+_LRCLIB_SESSION = requests.Session()
+_LRCLIB_MIN_GAP = 0.30
+_LRCLIB_RATE_WINDOW = 60.0
+_LRCLIB_RATE_MAX = 60  # leave headroom below LRCLIB's approximate identified-client allowance
+_LRCLIB_REQUEST_TIMES = deque()
+_LRCLIB_NEXT_REQUEST = 0.0
+_LRCLIB_BLOCKED_UNTIL = 0.0
+
+
+def _lrclib_request(path, params=None):
+    """Make one serialized LRCLIB request, respecting its spacing and Retry-After instructions."""
+    global _LRCLIB_NEXT_REQUEST, _LRCLIB_BLOCKED_UNTIL
+    with _LRCLIB_LOCK:
+        now = time.monotonic()
+        if now < _LRCLIB_BLOCKED_UNTIL:
+            return None  # don't queue a burst behind a server-mandated cooldown
+        wait = _LRCLIB_NEXT_REQUEST - now
+        if wait > 0:
+            time.sleep(wait)
+        now = time.monotonic()
+        while _LRCLIB_REQUEST_TIMES and now - _LRCLIB_REQUEST_TIMES[0] >= _LRCLIB_RATE_WINDOW:
+            _LRCLIB_REQUEST_TIMES.popleft()
+        if len(_LRCLIB_REQUEST_TIMES) >= _LRCLIB_RATE_MAX:
+            _LRCLIB_BLOCKED_UNTIL = _LRCLIB_REQUEST_TIMES[0] + _LRCLIB_RATE_WINDOW
+            return None  # keep a margin below the public per-IP allowance
+        _LRCLIB_REQUEST_TIMES.append(now)
+        try:
+            response = _LRCLIB_SESSION.get(
+                f"{LRCLIB}/{str(path).lstrip('/')}", params=params,
+                headers=LRCLIB_HEADERS, timeout=6
+            )
+        except requests.RequestException:
+            _LRCLIB_NEXT_REQUEST = time.monotonic() + _LRCLIB_MIN_GAP
+            return None
+
+        completed = time.monotonic()
+        _LRCLIB_NEXT_REQUEST = completed + _LRCLIB_MIN_GAP
+        if response.status_code in (429, 503):
+            raw_delay = response.headers.get("Retry-After", "")
+            try:
+                delay = float(raw_delay)
+            except (TypeError, ValueError):
+                try:
+                    delay = max(0.0, parsedate_to_datetime(raw_delay).timestamp() - time.time())
+                except Exception:
+                    delay = 5.0 if response.status_code == 429 else 1.0
+            delay = min(3600.0, max(1.0, delay))
+            jitter = random.uniform(0.0, min(5.0, delay * 0.30))
+            _LRCLIB_BLOCKED_UNTIL = max(_LRCLIB_BLOCKED_UNTIL, completed + delay + jitter)
+        return response
+
+
+def _lrclib_is_cooling_down():
+    with _LRCLIB_LOCK:
+        return time.monotonic() < _LRCLIB_BLOCKED_UNTIL
+
+
 LYRICS_NOISE = re.compile(
     r"[\(\[][^)\]]*\b(official|audio|video|lyrics?|lyric video|visuali[sz]er|prod\.?|free( download)?|download|hd|4k|"
     r"music video|out now|premiere)\b[^)\]]*[\)\]]", re.I)
@@ -1871,12 +1933,17 @@ def lyric_match(found, title, artist, duration):
 
 
 def _lrclib_search(params):
-    try:
-        r = requests.get(f"{LRCLIB}/search", params=params, headers=HEADERS, timeout=6)
-        res = r.json() if r.ok else []
-        return res if isinstance(res, list) else []
-    except Exception:
+    """Search LRCLIB. None means a temporary/request failure; [] means a valid empty result."""
+    r = _lrclib_request("search", params)
+    if r is None or r.status_code >= 500 or r.status_code in (429, 503):
+        return None
+    if not r.ok:
         return []
+    try:
+        res = r.json()
+    except ValueError:
+        return None
+    return res if isinstance(res, list) else None
 
 
 def _lyric_entry(x, matched):
@@ -1890,7 +1957,8 @@ def lyric_search(text):
     text = " ".join(str(text or "").split())[:100]
     out, seen = [], set()
     if text:
-        for x in _lrclib_search({"q": text}):
+        results = _lrclib_search({"q": text})
+        for x in results or []:
             if isinstance(x, dict) and isinstance(x.get("id"), int) and x.get("syncedLyrics") and x["id"] not in seen:
                 seen.add(x["id"])
                 out.append(_lyric_entry(x, False))
@@ -1898,39 +1966,58 @@ def lyric_search(text):
 
 
 def lyric_by_id(i):
-    """One LRCLIB entry, for lyrics that were chosen by hand earlier and aren't among the automatic results."""
+    """Return (entry, temporary_failure) for a previously selected LRCLIB result."""
+    r = _lrclib_request(f"get/{int(i)}")
+    if r is None or r.status_code >= 500 or r.status_code in (429, 503):
+        return None, True
+    if not r.ok:
+        return None, False
     try:
-        r = requests.get(f"{LRCLIB}/get/{int(i)}", headers=HEADERS, timeout=6)
-        x = r.json() if r.ok else None
-    except Exception:
-        return None
-    return _lyric_entry(x, False) if isinstance(x, dict) and x.get("syncedLyrics") else None
+        x = r.json()
+    except ValueError:
+        return None, True
+    entry = _lyric_entry(x, False) if isinstance(x, dict) and x.get("syncedLyrics") else None
+    return entry, False
 
 
 def lyric_options(title, artist, duration):
-    """Every LRCLIB result with timed lyrics that was found for a song: the ones that fit it first (best first), then the
-    rest, closest in length first. Each is a dict with its id, names, length, the lyrics text and a short preview."""
+    """Find timed LRCLIB matches with a small, sequential set of queries.
+
+    Returns None only when every attempted request failed temporarily; [] is a valid no-match result.
+    """
     found, seen = [], set()
     # no symbols: "AK4:20" -> "AK4 20", but "Don't" stays (a text with no letters at all is kept as it is)
     plain = lambda s: " ".join(re.findall(r"[^\W_]+(?:['\u2019][^\W_]+)*", s or "")) or (s or "").strip()
     tries = []
     for raw_art, raw_name in lyric_queries(title, artist):
         art, name = plain(raw_art), plain(raw_name)
-        tries += [{"q": f"{art} {name}".strip()}, {"q": name}]
-        if art and name:  # the exact fields, which also find a song when the artist is written a bit differently
+        # Prefer the structured title/artist query. It is generally the most useful first
+        # request for Spotify metadata, while parsed SoundCloud "Artist - Track" still works.
+        if art and name:
             tries.append({"track_name": name, "artist_name": art})
+        tries += [{"q": f"{art} {name}".strip()}, {"q": name}]
+        if name:
             tries.append({"track_name": name})
-        # and the words exactly as they are written, in case the cleaned ones don't find it
+        # Keep looser/raw variants for upload titles and unusual punctuation.
         tries += [{"q": f"{raw_art} {raw_name}".strip()}, {"track_name": raw_name, "artist_name": raw_art}]
     tries = [dict(t) for t in {tuple(sorted(t.items())): t for t in tries}.values() if all(t.values())]
 
-    # the most likely searches go out together, so the wait is the slowest one and not the sum; the rest only if needed
+    successful = 0
+    request_failed = False
+    matched_well = False
+    # LRCLIB explicitly asks clients to send requests sequentially, 200–500 ms apart.
+    # The process-wide request helper enforces that for automatic, manual and ID lookups alike.
     for stage in (tries[:3], tries[3:]):
-        if not stage:
-            continue
-        with ThreadPoolExecutor(max_workers=len(stage)) as pool:
-            batches = list(pool.map(_lrclib_search, stage))
-        for results in batches:
+        if not stage or matched_well or request_failed or _lrclib_is_cooling_down():
+            break
+        for params in stage:
+            results = _lrclib_search(params)
+            if results is None:
+                # A transport/server failure is not a reason to fire more fallback queries.
+                # The cache will retry this track later; a 429/503 cooldown is shared globally.
+                request_failed = True
+                break
+            successful += 1
             for x in results:
                 if not isinstance(x, dict) or x.get("id") in seen or not x.get("syncedLyrics"):
                     continue
@@ -1940,8 +2027,12 @@ def lyric_options(title, artist, duration):
                 e = _lyric_entry(x, score is not None)
                 e["_rank"] = (score is None, -(score or 0), diff)
                 found.append(e)
-        if any(o["matched"] and o["_rank"][1] <= -2.5 for o in found):
-            break  # a good match: no need to try more words
+            if any(o["matched"] and o["_rank"][1] <= -2.5 for o in found):
+                matched_well = True
+                break
+
+    if tries and (successful == 0 or (request_failed and not any(o["matched"] for o in found))):
+        return None  # temporary failure: Lyrics will retry later instead of caching "no lyrics"
     found.sort(key=lambda o: o["_rank"])
     for o in found:
         del o["_rank"]
@@ -1961,11 +2052,13 @@ class Lyrics:
 
     def __init__(self, fetch=lyric_options):
         self._fetch = fetch
-        self._cache = {}  # key -> options (the results with timed lyrics; [] when none were found)
+        self._cache = {}  # key -> options (timed results; [] when no match was found)
+        self._cache_expiry = {}  # empty results expire so newly published lyrics or network recovery can be picked up
         self._chunks = {}  # (key, id) -> chunks
         self._busy = set()
         self._asking = set()  # (key, id) being fetched
-        self._missing = set()  # (key, id) that could not be fetched
+        self._missing = set()  # (key, id) definitively unavailable
+        self._retry_id_after = {}  # transient failures for manually selected IDs
         self._lock = threading.Lock()
 
     def add(self, key, extra):
@@ -1985,6 +2078,9 @@ class Lyrics:
             have = self._cache.get(key)
             if have is None or any(o["id"] == pick for o in have) or (key, pick) in self._missing:
                 return False
+            if self._retry_id_after.get((key, pick), 0.0) > time.monotonic():
+                return False
+            self._retry_id_after.pop((key, pick), None)
             if (key, pick) in self._asking:
                 return True
             self._asking.add((key, pick))
@@ -1992,10 +2088,12 @@ class Lyrics:
         return True
 
     def _run_id(self, key, pick):
-        e = lyric_by_id(pick)
+        e, temporary_failure = lyric_by_id(pick)
         with self._lock:
             if e and key in self._cache:
                 self._cache[key] = [e] + self._cache[key]
+            elif temporary_failure:
+                self._retry_id_after[(key, pick)] = time.monotonic() + 60.0
             else:
                 self._missing.add((key, pick))
             self._asking.discard((key, pick))
@@ -2004,7 +2102,11 @@ class Lyrics:
         """The options if known; None while they are still being looked for (which starts it)."""
         with self._lock:
             if key in self._cache:
-                return self._cache[key]
+                expires = self._cache_expiry.get(key, 0.0)
+                if not expires or time.monotonic() < expires:
+                    return self._cache[key]
+                self._cache.pop(key, None)
+                self._cache_expiry.pop(key, None)
             if key in self._busy or len(self._busy) >= 2:
                 return None
             self._busy.add(key)
@@ -2033,11 +2135,19 @@ class Lyrics:
         try:
             opts = self._fetch(title, artist, duration)
         except Exception:
-            opts = []
+            opts = None
+        # Positive results stay cached for the session. A confirmed miss expires after 30 minutes;
+        # a network/API failure retries after 60 seconds instead of poisoning the song's cache.
+        transient = opts is None
+        opts = opts if isinstance(opts, list) else []
+        ttl = 60.0 if transient else (1800.0 if not opts else 0.0)
         with self._lock:
-            if len(self._cache) > 60:
-                self._cache.pop(next(iter(self._cache)))
+            if len(self._cache) >= 60 and key not in self._cache:
+                oldest = next(iter(self._cache))
+                self._cache.pop(oldest, None)
+                self._cache_expiry.pop(oldest, None)
             self._cache[key] = opts
+            self._cache_expiry[key] = time.monotonic() + ttl if ttl else 0.0
             self._busy.discard(key)
 
 
@@ -2045,11 +2155,13 @@ class MusicPresence:
     """The presence made from what the browser extension reports. It has its own Discord connection (one per site
     application), so it can run next to a game's presence."""
 
-    TRACK_DEBOUNCE = 1.0  # wait for rapid skips to settle before showing a newly detected track
+    TRACK_DEBOUNCE = 1.0  # browser reports keep the original protection against rapid skips
+    LOCAL_TRACK_DEBOUNCE = 0.35  # SMTC is polled locally and is much less noisy than browser metadata
     MIN_GAP = 1.0  # small spacing between RPC updates; the rolling budget below enforces Discord's actual limit
     RATE_WINDOW = 20.0
     RATE_MAX = 5  # Discord clients may update game status 5 times per 20 seconds
     RATE_GUARD = 0.25  # small margin for scheduling/IPC timing at the edge of the window
+    SEEK_RESET_THRESHOLD = 1.25  # position jitter is tolerated, but small user seeks must resync lyrics
     TICK_INTERVAL = 0.2
     STALE = 75  # the extension reports every few seconds; silence for this long means the page or browser is gone
     PAUSE_CLEAR = 300
@@ -2062,6 +2174,7 @@ class MusicPresence:
         self._want = None  # committed activity: (key, kwargs, site, kind)
         self._pending = None  # candidate waiting for the track debounce to settle
         self._pending_since = 0.0  # monotonic time
+        self._pending_debounce = self.TRACK_DEBOUNCE
         self._sent = None  # what Discord is showing now: the same tuple as _want
         self._sent_at = 0.0  # monotonic time of the last successful SET_ACTIVITY
         self._update_times = deque()  # successful SET_ACTIVITY times, shared across this class's site app IDs
@@ -2105,6 +2218,7 @@ class MusicPresence:
                 self._want = None
                 self._pending = None
                 self._pending_since = 0.0
+                self._pending_debounce = self.TRACK_DEBOUNCE
                 self._track = None
                 self._start_ts = None
                 self._paused_since = None
@@ -2138,24 +2252,28 @@ class MusicPresence:
                 kw["buttons"] = [{"label": site["button"], "url": str(url)}]
             start = None
             if playing and pos is not None:
-                start = int(now - pos)
-                kw["start"] = int((now - pos) * 1000)
+                # Keep the precise wall-clock start for Discord's timestamp, and a monotonic
+                # equivalent below for lyric synchronization (immune to system-clock changes).
+                start = now - pos
+                kw["start"] = int(start * 1000)
                 if dur:
-                    kw["end"] = int((now - pos + dur) * 1000)
+                    kw["end"] = int((start + dur) * 1000)
 
             key = (data["site"], title, artist, playing, icon, sc["status"], sc["nolyrics"], sc["kind"], bool(kw.get("buttons")), bool(dur))
             track = {"on": sc["status"] == "lyrics" and playing, "mode": sc["status"] == "lyrics", "site": data["site"],
                      "title": str(data["title"]), "artist": str(data.get("artist") or ""),
                      "song": f"{data['site']}|{str(data['title']).lower()}|{str(data.get('artist') or '').lower()}"[:300],
-                     "dur": dur, "start": (now - pos) if (playing and pos is not None) else None, "artist_line": artist}
+                     "dur": dur, "start_mono": (mono - pos) if (playing and pos is not None) else None,
+                     "artist_line": artist}
 
             # The same song as the committed one is not a skip: a late cover, a pause or a seek is applied at once, and
             # any uncommitted skip is cancelled. (The wait is only there to ignore songs that are skipped quickly.)
             if self._want and self._want[0][:3] == key[:3]:
                 self._pending = None
                 self._pending_since = 0.0
-                if self._want[0] == key and playing and start is not None and self._start_ts is not None and abs(start - self._start_ts) <= 3:
-                    return  # normal heartbeat: still playing as expected
+                if (self._want[0] == key and playing and start is not None and self._start_ts is not None
+                        and abs(start - self._start_ts) <= self.SEEK_RESET_THRESHOLD):
+                    return  # normal heartbeat; larger start-time shifts are treated as seeks and resync lyrics
                 self._start_ts = start if playing else None
                 self._track = track
                 self._want = (key, kw, data["site"], sc["kind"])
@@ -2173,8 +2291,9 @@ class MusicPresence:
             else:
                 self._pending = candidate
                 self._pending_since = mono
+                self._pending_debounce = self.LOCAL_TRACK_DEBOUNCE if local else self.TRACK_DEBOUNCE
 
-            # Start LRCLIB in parallel with the one-second debounce. When the lookup is quick enough,
+            # Start LRCLIB in parallel with the track debounce. When the lookup is quick enough,
             # the very first Discord update already contains the current lyric line.
             if track["on"]:
                 lyric_key = (track["title"], track["artist"], round(track["dur"] or 0))
@@ -2192,6 +2311,7 @@ class MusicPresence:
             self._want = None
             self._pending = None
             self._pending_since = 0.0
+            self._pending_debounce = self.TRACK_DEBOUNCE
             self._track = None
             self._start_ts = None
             self._paused_since = None
@@ -2211,6 +2331,7 @@ class MusicPresence:
             self._want = None
             self._pending = None
             self._pending_since = 0.0
+            self._pending_debounce = self.TRACK_DEBOUNCE
             self._drop()
 
     def showing(self):
@@ -2270,12 +2391,22 @@ class MusicPresence:
             except Exception:
                 pass
 
-    def note_external_update(self):
-        """Include another ANY-PRESENCE RPC connection's update in this music scheduler's budget."""
+    def external_update(self, operation):
+        """Run another ANY-PRESENCE RPC update/clear inside the shared rate-limit lock.
+
+        Holding the lock across the actual IPC call prevents the music scheduler from slipping
+        another SET_ACTIVITY between an external update and its accounting. Attempts are counted
+        even if the RPC call raises, which is intentionally conservative.
+        """
         with self._lock:
-            sent_at = time.monotonic()
-            self._sent_at = sent_at
-            self._update_times.append(sent_at)
+            try:
+                return operation()
+            finally:
+                sent_at = time.monotonic()
+                self._sent_at = sent_at
+                self._update_times.append(sent_at)
+                while self._update_times and sent_at - self._update_times[0] >= self.RATE_WINDOW + self.RATE_GUARD:
+                    self._update_times.popleft()
 
     def _loop(self):
         while not self._stop.wait(self.TICK_INTERVAL):
@@ -2290,15 +2421,15 @@ class MusicPresence:
         with self._lock:
             self._tick_locked(now, mono)
 
-    def _with_lyrics(self, want, now):
+    def _with_lyrics(self, want, mono):
         """The wanted presence, with the line of lyrics that is being sung now in place of the artist."""
         t = self._track
-        if not want or not t or not t["on"] or t["start"] is None:
+        if not want or not t or not t["on"] or t["start_mono"] is None:
             return want
         key = (t["title"], t["artist"], round(t["dur"] or 0))
         pick = (self.api._cfg.get("lyric_pick") or {}).get(t["song"])
         chunks = self.lyrics.get(key, t["title"], t["artist"], t["dur"], pick)
-        text = lyric_at(chunks, now - t["start"] + self.LEAD) if chunks else None
+        text = lyric_at(chunks, mono - t["start_mono"] + self.LEAD) if chunks else None
         if not text:
             return want
         k, kw, site, kind = want
@@ -2330,13 +2461,14 @@ class MusicPresence:
             self._want = None
             self._pending = None
             self._pending_since = 0.0
+            self._pending_debounce = self.TRACK_DEBOUNCE
             self._track = None
             self._start_ts = None
             self._paused_since = None
 
         # Don't spend Discord update slots continuing old lyric lines while a new track is being debounced.
         if self._pending:
-            if mono - self._pending_since < self.TRACK_DEBOUNCE:
+            if mono - self._pending_since < self._pending_debounce:
                 return
             key, kw, site, kind, track, start, playing = self._pending
             self._want = (key, kw, site, kind)
@@ -2344,6 +2476,7 @@ class MusicPresence:
             self._start_ts = start if playing else None
             self._pending = None
             self._pending_since = 0.0
+            self._pending_debounce = self.TRACK_DEBOUNCE
             if playing:
                 self._paused_since = None
             else:
@@ -2355,7 +2488,8 @@ class MusicPresence:
             self._start_ts = None
             self._paused_since = None
 
-        want = self._with_lyrics(self._want, now)
+        # Lyrics use monotonic time so NTP/manual clock corrections cannot shift the timeline.
+        want = self._with_lyrics(self._want, mono)
         if want is None:
             if self._sent is not None or self._rpc is not None:
                 if mono < self._next_update_at(mono):
@@ -2398,43 +2532,141 @@ class MusicPresence:
                 self.api._push("info", msg)
 
 
-_SPOTIFY_TOKEN = {"key": None, "token": "", "until": 0.0}
+# Spotify API credentials are shared by all background cover lookups. Protect token refreshes
+# and honour Spotify's Retry-After response so a burst of skipped tracks cannot invalidate the cache.
+_SPOTIFY_TOKEN = {"key": None, "token": "", "until": 0.0, "retry_at": 0.0}
+_SPOTIFY_TOKEN_LOCK = threading.Lock()
+_SPOTIFY_API_COOLDOWN = {"until": 0.0}
+_SPOTIFY_API_COOLDOWN_LOCK = threading.Lock()
+
+
+def _spotify_retry_seconds(response, default=15.0):
+    try:
+        return max(1.0, min(300.0, float(response.headers.get("Retry-After", default))))
+    except (TypeError, ValueError):
+        return default
+
+
+def _spotify_set_cooldown(seconds):
+    until = time.monotonic() + max(1.0, min(300.0, float(seconds)))
+    with _SPOTIFY_API_COOLDOWN_LOCK:
+        _SPOTIFY_API_COOLDOWN["until"] = max(_SPOTIFY_API_COOLDOWN["until"], until)
+
+
+def _spotify_access_token(client_id, secret, force=False, rejected_token=None):
+    """Get a cached Client Credentials token, with serialized refresh and failure backoff."""
+    key = (str(client_id or "").strip(), str(secret or "").strip())
+    if not all(key):
+        return ""
+    now = time.monotonic()
+    with _SPOTIFY_TOKEN_LOCK:
+        cached = _SPOTIFY_TOKEN
+        # Another worker may already have refreshed a token after our request received 401.
+        if rejected_token and cached["key"] == key and cached["token"] and cached["token"] != rejected_token and now < cached["until"]:
+            return cached["token"]
+        if not force and cached["key"] == key and cached["token"] and now < cached["until"]:
+            return cached["token"]
+        if cached["key"] == key and now < cached["retry_at"]:
+            return ""
+        try:
+            response = requests.post(
+                "https://accounts.spotify.com/api/token",
+                data={"grant_type": "client_credentials"},
+                auth=key,
+                timeout=(3, 6),
+            )
+        except requests.RequestException:
+            cached.update(key=key, token="", until=0.0, retry_at=now + 15.0)
+            return ""
+        if response.status_code == 429:
+            delay = _spotify_retry_seconds(response)
+            cached.update(key=key, token="", until=0.0, retry_at=now + delay)
+            _spotify_set_cooldown(delay)
+            return ""
+        if not response.ok:
+            # Bad credentials should not be retried for every song; changed credentials bypass this cache.
+            cached.update(key=key, token="", until=0.0, retry_at=now + (60.0 if response.status_code in (400, 401, 403) else 15.0))
+            return ""
+        try:
+            body = response.json()
+            token = str(body.get("access_token") or "")
+            expires = max(60, int(body.get("expires_in", 3600)))
+        except (ValueError, TypeError, AttributeError):
+            cached.update(key=key, token="", until=0.0, retry_at=now + 15.0)
+            return ""
+        if not token:
+            cached.update(key=key, token="", until=0.0, retry_at=now + 15.0)
+            return ""
+        cached.update(key=key, token=token, until=now + expires - 60, retry_at=0.0)
+        return token
 
 
 def spotify_cover(client_id, secret, title, artist, duration=None):
-    """The cover of the song from Spotify's own search, with the person's free developer app (no login of theirs):
-    the exact picture, found in a fraction of a second. "" when it can't be found."""
+    """Find the correct cover using Spotify's official Search API and Client Credentials.
+
+    Failures remain retryable. 401 refreshes the cached token once; 429 respects Retry-After.
+    """
     try:
-        now = time.time()
-        if _SPOTIFY_TOKEN["key"] != (client_id, secret) or now > _SPOTIFY_TOKEN["until"]:
-            r = requests.post("https://accounts.spotify.com/api/token", data={"grant_type": "client_credentials"},
-                              auth=(client_id, secret), timeout=6)
-            if not r.ok:
-                _SPOTIFY_TOKEN.update(key=None, token="", until=now + 30)  # wrong keys: don't ask again at every song
-                return ""
-            body = r.json()
-            _SPOTIFY_TOKEN.update(key=(client_id, secret), token=body["access_token"], until=now + int(body.get("expires_in", 3600)) - 60)
-        if not _SPOTIFY_TOKEN["token"]:
+        if not client_id or not secret or not title or not artist:
             return ""
+        now = time.monotonic()
+        with _SPOTIFY_API_COOLDOWN_LOCK:
+            if now < _SPOTIFY_API_COOLDOWN["until"]:
+                return ""
+        token = _spotify_access_token(client_id, secret)
+        if not token:
+            return ""
+
         best, best_score = "", None
         for q in (f'track:"{title}" artist:"{artist}"', f"{title} {artist}"):
-            r = requests.get("https://api.spotify.com/v1/search", params={"q": q[:200], "type": "track", "limit": 10},
-                             headers={"Authorization": "Bearer " + _SPOTIFY_TOKEN["token"]}, timeout=6)
-            if not r.ok:
+            # A single 401 can happen if the token expired just before the request reached Spotify.
+            for attempt in range(2):
+                response = requests.get(
+                    "https://api.spotify.com/v1/search",
+                    params={"q": q[:200], "type": "track", "limit": 10},
+                    headers={"Authorization": "Bearer " + token},
+                    timeout=(3, 6),
+                )
+                if response.status_code == 401 and attempt == 0:
+                    token = _spotify_access_token(client_id, secret, force=True, rejected_token=token)
+                    if token:
+                        continue
+                    return best
+                break
+            if response.status_code == 401:
+                # The single refresh attempt did not restore authorization; don't hammer the API
+                # with the same invalid token for the broader fallback query.
+                return best
+            if response.status_code == 429:
+                _spotify_set_cooldown(_spotify_retry_seconds(response))
+                return best
+            if response.status_code >= 500:
+                _spotify_set_cooldown(15.0)
+                return best
+            if not response.ok:
                 continue
-            for x in (r.json().get("tracks") or {}).get("items") or []:
-                imgs = (x.get("album") or {}).get("images") or []
-                url = str(imgs[0].get("url") or "") if imgs else ""
-                if not host_matches(url, ("scdn.co",)):
+            try:
+                items = (response.json().get("tracks") or {}).get("items") or []
+            except (ValueError, AttributeError, TypeError):
+                continue
+            for item in items:
+                images = (item.get("album") or {}).get("images") or []
+                image_url = str(images[0].get("url") or "") if images else ""
+                if not host_matches(image_url, ("scdn.co",)):
                     continue
-                found = {"trackName": x.get("name"), "artistName": ", ".join(a.get("name", "") for a in x.get("artists") or []),
-                         "duration": (x.get("duration_ms") or 0) / 1000}
+                found = {
+                    "trackName": item.get("name"),
+                    "artistName": ", ".join(a.get("name", "") for a in item.get("artists") or []),
+                    "duration": (item.get("duration_ms") or 0) / 1000,
+                }
                 score = lyric_match(found, title, artist, duration)
                 if score is not None and (best_score is None or score > best_score):
-                    best, best_score = url, score
+                    best, best_score = spotify_hires(image_url), score
             if best:
                 break
         return best
+    except requests.RequestException:
+        return ""
     except Exception:
         return ""
 
@@ -2464,19 +2696,25 @@ def itunes_cover(title, artist, duration=None):
 
 
 class SpotifyDesktop:
-    """Reads the Spotify desktop app from Windows' media controls (no browser or extension involved) and reports it the
-    way the extension does, so the presence, its settings and the lyrics are the same."""
+    """Reads Spotify desktop through Windows media controls and reports it through MusicPresence.
 
-    POLL = 0.5
-    WAIT = object()  # a new song whose cover is still being found
+    Metadata is reported immediately; thumbnail reading and artwork lookup happen independently so a slow
+    image stream or upload never delays the title/artist update.
+    """
+
+    POLL = 0.25
+    COVER_RETRY = 45.0  # retry a failed/temporarily unavailable lookup, but never on every poll
     PLAYING = 4  # GlobalSystemMediaTransportControlsSessionPlaybackStatus.PLAYING
 
     def __init__(self, api):
         self.api = api
         self._stop = threading.Event()
         self._shown = False
-        self._covers = {}  # (title, artist) -> url, or "" when none was found
-        self._asked = {}  # (title, artist) -> when the cover was first asked for
+        self._covers = {}  # (title, artist, duration) -> successfully resolved public URL
+        self._asked = {}  # key -> monotonic time of last attempt; failed lookups expire and retry
+        self._cover_pending = set()  # prevents duplicate lookups while a request/upload is in flight
+        self._cover_lock = threading.Lock()
+        self._cover_tasks = set()  # retain async thumbnail tasks until they finish
         threading.Thread(target=self._run, daemon=True).start()
 
     @staticmethod
@@ -2504,22 +2742,29 @@ class SpotifyDesktop:
         import asyncio
         from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
         manager = await Manager.request_async()
+        loop = asyncio.get_running_loop()
+        next_poll = loop.time()
         while not self._stop.is_set():
             try:
                 data = await self._read(manager)
             except Exception:
                 data = None
             music = self.api._music
-            if data is self.WAIT:
-                pass
-            elif music and not self._stop.is_set():
+            if music and not self._stop.is_set():
                 if data:
                     self._shown = True
                     music.report(data, local=True)
                 elif self._shown:
                     self._shown = False
                     music.clear_site("spotify")
-            await asyncio.sleep(self.POLL)
+
+            # Keep a real 250 ms cadence instead of adding the duration of _read() to every sleep.
+            next_poll += self.POLL
+            delay = next_poll - loop.time()
+            if delay > 0:
+                await asyncio.sleep(delay)
+            else:
+                next_poll = loop.time()
 
     @staticmethod
     async def _thumbnail(props):
@@ -2538,7 +2783,67 @@ class SpotifyDesktop:
         except Exception:
             return None
 
+    async def _resolve_cover(self, key, props, title, artist, duration):
+        """Resolve catalogue artwork and read the exact SMTC thumbnail concurrently.
+
+        A temporary Spotify/Apple/ImgBB failure is not cached as a permanent empty cover.
+        """
+        import asyncio
+        loop = asyncio.get_running_loop()
+        raw_task = None
+        try:
+            imgbb_key = bool(self.api._cfg.get("imgbb_key"))
+            if imgbb_key:
+                raw_task = asyncio.create_task(self._thumbnail(props))
+
+            sid, secret = self.api._cfg.get("spotify_id"), self.api._cfg.get("spotify_secret")
+            url = ""
+            if sid and secret:
+                # Run the Spotify request while Windows reads SMTC's thumbnail stream.
+                url = await loop.run_in_executor(None, spotify_cover, sid, secret, title, artist, duration)
+
+            if url:
+                with self._cover_lock:
+                    self._covers[key] = url
+                    if len(self._covers) > 250:
+                        self._covers.pop(next(iter(self._covers)), None)
+                return
+
+            raw = await raw_task if raw_task is not None else None
+            if raw and imgbb_key:
+                def upload_exact_thumbnail():
+                    img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
+                    img.thumbnail((320, 320))
+                    out = io.BytesIO()
+                    img.save(out, "JPEG", quality=85)
+                    return self.api._host_png(out.getvalue(), "sp:" + hashlib.sha256(raw).hexdigest())
+                try:
+                    url = await loop.run_in_executor(None, upload_exact_thumbnail)
+                except Exception:
+                    url = ""
+
+            if not url:
+                url = await loop.run_in_executor(None, itunes_cover, title, artist, duration)
+
+            if url:
+                with self._cover_lock:
+                    self._covers[key] = url
+                    if len(self._covers) > 250:
+                        self._covers.pop(next(iter(self._covers)), None)
+        except asyncio.CancelledError:
+            if raw_task is not None:
+                raw_task.cancel()
+            raise
+        except Exception:
+            pass
+        finally:
+            if raw_task is not None and not raw_task.done():
+                raw_task.cancel()
+            with self._cover_lock:
+                self._cover_pending.discard(key)
+
     async def _read(self, manager):
+        import asyncio
         session = next((s for s in manager.get_sessions() if "spotify" in str(s.source_app_user_model_id or "").lower()), None)
         if session is None:
             return None
@@ -2546,12 +2851,13 @@ class SpotifyDesktop:
         title, artist = str(props.title or "").strip(), str(props.artist or "").strip()
         if not title or title == "Advertisement":
             return None
+
         secs = lambda t: t.total_seconds() if hasattr(t, "total_seconds") else float(t or 0) / 1e7
         tl = session.get_timeline_properties()
         start, end, pos = secs(tl.start_time), secs(tl.end_time), secs(tl.position)
         dur = end - start if end - start > 0 else None
         playing = int(session.get_playback_info().playback_status) == self.PLAYING
-        if playing:  # the position is only written when it changes: add the time that has passed since
+        if playing:  # position is only written when it changes: add the time that has passed since
             upd = tl.last_updated_time
             if hasattr(upd, "timestamp"):
                 if upd.tzinfo is None:
@@ -2561,30 +2867,30 @@ class SpotifyDesktop:
         pos = max(0.0, pos - start)
         if dur:
             pos = min(pos, dur)
-        key = (title.lower(), artist.lower())
-        if key not in self._covers and key not in self._asked:
-            self._asked[key] = time.monotonic()
-            raw = await self._thumbnail(props) if self.api._cfg.get("imgbb_key") else None
-            sid, ssecret = self.api._cfg.get("spotify_id"), self.api._cfg.get("spotify_secret")
-            def fetch():
-                url = spotify_cover(sid, ssecret, title, artist, dur) if sid and ssecret else ""
-                if not url and raw:  # the real cover, as Spotify gives it to Windows, hosted on ImgBB (the same copy is reused for an album)
-                    try:
-                        img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
-                        img.thumbnail((320, 320))  # small, so the upload is quick: Discord shows it small anyway
-                        out = io.BytesIO()
-                        img.save(out, "JPEG", quality=85)
-                        url = self.api._host_png(out.getvalue(), "sp:" + hashlib.sha256(raw).hexdigest())
-                    except Exception:
-                        url = ""
-                self._covers[key] = url or itunes_cover(title, artist, dur)
-                if len(self._covers) > 200:
-                    self._covers.pop(next(iter(self._covers)), None)
-            threading.Thread(target=fetch, daemon=True).start()
-        if key not in self._covers and time.monotonic() - self._asked.get(key, 0) < 1.5:
-            return self.WAIT  # a new song waits a moment for its cover, so it is shown once
-        return {"site": "spotify", "title": title, "artist": artist, "playing": playing, "position": pos, "duration": dur,
-                "image": self._covers.get(key) or None,
+
+        # Duration distinguishes same-title/same-artist alternate recordings (live, remaster, radio edit).
+        key = (title.casefold().strip(), artist.casefold().strip(), round(dur or 0))
+        mono = time.monotonic()
+        with self._cover_lock:
+            image = self._covers.get(key) or None
+            last_attempt = self._asked.get(key)
+            retry_due = last_attempt is None or mono - last_attempt >= self.COVER_RETRY
+            should_lookup = not image and key not in self._cover_pending and retry_due
+            if should_lookup:
+                self._asked[key] = mono
+                self._cover_pending.add(key)
+                if len(self._asked) > 400:
+                    oldest = next(iter(self._asked))
+                    self._asked.pop(oldest, None)
+                    self._covers.pop(oldest, None)
+        if should_lookup:
+            task = asyncio.create_task(self._resolve_cover(key, props, title, artist, dur))
+            self._cover_tasks.add(task)
+            task.add_done_callback(self._cover_tasks.discard)
+
+        # Never hold the activity waiting for artwork. A finished lookup is picked up on the next poll.
+        return {"site": "spotify", "title": title, "artist": artist, "playing": playing,
+                "position": pos, "duration": dur, "image": image,
                 "url": "https://open.spotify.com/search/" + quote(f"{artist} {title}"[:200])}
 
 
@@ -3982,9 +4288,10 @@ class Api:
         self._started_at = None
         if self._rpc:
             try:
-                self._rpc.clear()
                 if self._music:
-                    self._music.note_external_update()
+                    self._music.external_update(self._rpc.clear)
+                else:
+                    self._rpc.clear()
                 self._rpc.close()
             except Exception:
                 pass
@@ -4011,9 +4318,11 @@ class Api:
             "status_display_type": None if has_name else 2,
             "buttons": clean_buttons(p.get("buttons")) or None,
         }
-        self._rpc.update(**{k: v for k, v in kw.items() if v is not None and k in params})
+        update = lambda: self._rpc.update(**{k: v for k, v in kw.items() if v is not None and k in params})
         if self._music:
-            self._music.note_external_update()
+            self._music.external_update(update)
+        else:
+            update()
 
     def _monitor(self, my_id):
         """While the presence is on: stops it when the chosen program closes, and brings it back if Discord restarts."""
