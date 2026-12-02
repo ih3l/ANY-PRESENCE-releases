@@ -51,8 +51,8 @@ def apply_network(mode):
 
 
 APP_NAME = "ANY-PRESENCE"
-WINDOW_SIZE = (860, 580)  # the window has one fixed size
-APP_VERSION = "1.4.1" # app version @_@
+WINDOW_SIZE = (960, 630)  # the window has one fixed size
+APP_VERSION = "1.5.0" # app version @_@
 DEFAULT_APP_ID = "1557320467474292756"  # used unless the person adds their own in Settings
 UPDATE_REPO = "ih3l/ANY-PRESENCE-releases"  # public repo used to check for the updates
 UPDATE_ASSET = "ANY-PRESENCE.exe"
@@ -75,6 +75,86 @@ BANNER_DIR = _BASE / APP_NAME / "banners"  # small copies of the Recent banners,
 
 
 DISCORD_CLIENTS = ("discord", "vesktop", "vencord", "legcord", "armcord")  # process names of Discord and its mods
+
+
+DETECTABLE_URL = "https://discord.com/api/v9/applications/detectable"  # Discord's public list of the games it recognises
+DETECTABLE_FILE = _BASE / APP_NAME / "detectable.json"
+DETECTABLE_DAYS = 7
+_DETECTABLE = {"apps": None, "at": 0.0}
+_DETECTABLE_LOCK = threading.Lock()
+
+
+def clean_discord_id(v):
+    s = str(v or "").strip()
+    return s if s.isdigit() and 15 <= len(s) <= 21 else None
+
+
+def _name_key(s):
+    return re.sub(r"[^a-z0-9]+", "", str(s or "").lower())
+
+
+def _slim_detectable(raw):
+    out = []
+    for a in raw if isinstance(raw, list) else []:
+        if not isinstance(a, dict) or not clean_discord_id(a.get("id")) or not a.get("name"):
+            continue
+        exes = [str(e.get("name") or "").lower().replace("\\", "/").split("/")[-1] for e in (a.get("executables") or [])
+                if isinstance(e, dict) and e.get("os") in (None, "win32") and not e.get("is_launcher")]
+        out.append({"id": str(a["id"]), "name": str(a["name"]), "aliases": [str(x) for x in (a.get("aliases") or []) if isinstance(x, str)][:6],
+                    "exes": [e for e in exes if e][:12], "icon": a.get("icon") or a.get("icon_hash") or None})
+    return out
+
+
+def detectable_apps():
+    """Discord's list of recognised games, kept on disk for a week. Raises only if there is no list at all."""
+    with _DETECTABLE_LOCK:
+        now = time.time()
+        if _DETECTABLE["apps"] is not None and now - _DETECTABLE["at"] < DETECTABLE_DAYS * 86400:
+            return _DETECTABLE["apps"]
+        stale = None
+        try:
+            data = json.loads(DETECTABLE_FILE.read_text(encoding="utf-8"))
+            stale = data.get("apps") if isinstance(data, dict) else None
+            at = float(data.get("at") or 0) if isinstance(data, dict) else 0.0
+            if stale and now - at < DETECTABLE_DAYS * 86400:
+                _DETECTABLE.update(apps=stale, at=at)
+                return stale
+        except Exception:
+            pass
+        try:
+            apps = _slim_detectable(http_get(DETECTABLE_URL, timeout=25).json())
+            if not apps:
+                raise ValueError("empty list")
+            try:
+                DETECTABLE_FILE.parent.mkdir(parents=True, exist_ok=True)
+                DETECTABLE_FILE.write_text(json.dumps({"at": now, "apps": apps}), encoding="utf-8")
+            except OSError:
+                pass
+            _DETECTABLE.update(apps=apps, at=now)
+            return apps
+        except Exception:
+            if stale:  # offline: an old list still beats none
+                _DETECTABLE.update(apps=stale, at=now - DETECTABLE_DAYS * 86400 + 3600)
+                return stale
+            raise
+
+
+def discord_game_match(title, proc=None, apps=None):
+    """The game Discord knows under this title (or program), as {id, name, icon}, or None."""
+    apps = detectable_apps() if apps is None else apps
+    key, exe = _name_key(title), str(proc or "").lower().split("/")[-1].split("\\")[-1]
+    def out(a):
+        icon = f"https://cdn.discordapp.com/app-icons/{a['id']}/{a['icon']}.png?size=128" if a.get("icon") else None
+        return {"id": a["id"], "name": a["name"], "icon": icon}
+    named = [a for a in apps if key and (_name_key(a["name"]) == key or key in {_name_key(x) for x in a["aliases"]})]
+    if named:
+        return out(next((a for a in named if exe and exe in a["exes"]), named[0]))
+    if exe:  # same program, a slightly different title ("Hades" / "Hades (Early Access)")
+        same = [a for a in apps if exe in a["exes"]]
+        close = [a for a in same if key and len(key) >= 4 and (_name_key(a["name"]) in key or key in _name_key(a["name"]))]
+        if len(close) == 1:
+            return out(close[0])
+    return None
 
 
 def clean_buttons(raw):
@@ -119,6 +199,11 @@ def default_config():
         "spotify_id": "", "spotify_secret": "",  # optional: a free Spotify developer app, for the exact cover of a song at once
         "desktop_spotify": False,  # also read the Spotify desktop app (from Windows' media controls)
         "lyric_pick": {},  # song -> the id of the LRCLIB lyrics chosen for it in the extension (-1: none)
+        "keep_exe_icon": False,  # picking a store game keeps the program's own icon (the title, banner and links still come from the store)
+        "detect_games": True,  # a notification offers to add a game found running to My Games
+        "detect_ignored": [],  # programs the person chose "Never for this program" for (lower case names)
+        "detect_no": {},  # program path -> when it was found not to be a game, so it isn't looked up again for a while
+        "toast_look": None,  # the colors of the theme in use, for the notification (see clean_look)
         "sources": {},  # filled in below once SOURCES exists
     }
 
@@ -168,6 +253,8 @@ def load_config():
             cfg["playtime"] = {k.lower(): float(v) for k, v in data["playtime"].items()
                                if isinstance(k, str) and isinstance(v, (int, float)) and v > 0}
         for r in cfg["recent"]:  # games from before the playtime list existed
+            if not isinstance(r.get("added"), (int, float)) or r["added"] <= 0:  # games from before "added" was stored: last played is the best guess
+                r["added"] = int(r.get("last") or 0) or int(time.time())
             proc, played = str(r.get("proc") or "").lower(), r.get("played") or 0
             if proc and isinstance(played, (int, float)) and played > cfg["playtime"].get(proc, 0):
                 cfg["playtime"][proc] = float(played)
@@ -189,6 +276,16 @@ def load_config():
         for k in ("spotify_id", "spotify_secret"):
             if isinstance(data.get(k), str):
                 cfg[k] = data[k].strip()[:100]
+        if isinstance(data.get("keep_exe_icon"), bool):
+            cfg["keep_exe_icon"] = data["keep_exe_icon"]
+        if isinstance(data.get("detect_games"), bool):
+            cfg["detect_games"] = data["detect_games"]
+        if isinstance(data.get("detect_ignored"), list):
+            cfg["detect_ignored"] = [str(n).lower()[:120] for n in data["detect_ignored"] if isinstance(n, str) and n][-200:]
+        if isinstance(data.get("detect_no"), dict):
+            cfg["detect_no"] = {k[:300]: int(v) for k, v in list(data["detect_no"].items())[-400:]
+                                if isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool)}
+        cfg["toast_look"] = clean_look(data.get("toast_look"))
         if isinstance(data.get("lyric_pick"), dict):
             cfg["lyric_pick"] = {k[:300]: v for k, v in list(data["lyric_pick"].items())[-500:]
                                  if isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool)}
@@ -3072,6 +3169,335 @@ class ExtService:
         return ext_apply(self.api, data)
 
 
+# ---- "Add this game to My Games?" notification: a small window of its own, in the app's look
+GAME_SOURCES = ("steam", "gog", "vndb", "dlsite")  # App Store apps would match everyday programs (Telegram...), so they aren't used here
+DETECT_MIN_AGE = 0  # a program is looked up as soon as it has a window
+DETECT_SETTLED = 45  # a program open this long has shown its real window: only then is "not a game" remembered
+TOAST_SECONDS = 10  # how long the notification stays once it is on screen
+TOAST_DONE_SECONDS = 6  # and the "added" confirmation
+DETECT_NO_DAYS = 14  # a program that wasn't a game isn't looked up again for this long
+TOAST_SIZE = (380, 266)
+TOAST_DONE_SIZE = (320, 76)
+DETECT_SKIP = {"applicationframehost.exe", "textinputhost.exe", "msedgewebview2.exe", "ctfmon.exe", "shellexperiencehost.exe",
+               "startmenuexperiencehost.exe", "systemsettings.exe", "lockapp.exe", "widgets.exe", "searchapp.exe", "dwm.exe"}
+HELPER_NAME = re.compile(r"(?:^|[-_. ])(helper|updater|update|setup|install|installer|crash|service|agent|webview|host|bootstrap)(64|32)?\.exe$|^unins", re.I)
+GENERIC_TITLES = {"settings", "program manager", "microsoft store", "calculator", "task manager", "setup", "installer", "launcher"}
+BUTTON_LABELS = {"Steam": "Get on Steam", "GOG": "Get on GOG", "VNDB": "View on VNDB", "DLsite": "View on DLsite",
+                 "DLsite (adult)": "View on DLsite", "App Store": "Get on the App Store"}
+LOOK_KEYS = ("frame", "input", "border", "text", "muted", "accent", "onaccent", "lead")
+LOOK_DEFAULT = {"frame": "#1c1218", "input": "#21151c", "border": "#302029", "text": "#f7e9ef", "muted": "#a58593",
+                "accent": "#f49ac2", "onaccent": "#3a0e22", "lead": "#43202f"}
+COLOR_RE = re.compile(r"#[0-9a-fA-F]{3,8}|rgba?\([0-9., %]+\)")
+_STEAM_LIBS = {}  # steamapps folder -> (time read, {install folder: (appid, name)})
+
+
+def steam_library_game(exe):
+    """(appid, name) of the Steam game an .exe belongs to, read from the library's appmanifest files. None if it isn't one."""
+    try:
+        parts = Path(exe).parts
+        low = [p.lower() for p in parts]
+        i = next((j for j in range(1, len(parts) - 1) if low[j] == "common" and low[j - 1] == "steamapps"), None)
+        if i is None:
+            return None
+        lib, folder = Path(*parts[:i]), parts[i + 1].lower()
+        cached = _STEAM_LIBS.get(str(lib).lower())
+        if not cached or (folder not in cached[1] and time.time() - cached[0] > 300):
+            games = {}
+            for f in lib.glob("appmanifest_*.acf"):
+                try:
+                    text = f.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    continue
+                appid, name, folder_name = (re.search(r'"%s"\s+"([^"]*)"' % k, text) for k in ("appid", "name", "installdir"))
+                if appid and name and folder_name and appid.group(1).isdigit():
+                    games[folder_name.group(1).lower()] = (appid.group(1), name.group(1))
+            cached = _STEAM_LIBS[str(lib).lower()] = (time.time(), games)
+        return cached[1].get(folder)
+    except (ValueError, OSError):
+        return None
+
+
+def notifications_blocked():
+    """True while a full-screen game or video, a presentation, quiet hours or a locked screen would hide a notification."""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        state = ctypes.c_int(0)
+        if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) != 0:
+            return False
+        return state.value in (1, 2, 3, 4, 6)  # not present, busy, D3D full screen, presentation, quiet time
+    except Exception:
+        return False
+
+
+def visible_candidates(known):
+    """Programs with a window that have been open a while and aren't known yet: [{'key', 'name', 'exe', 'title'}]."""
+    titles = window_titles_by_pid() or {}
+    me, now = os.getpid(), time.time()
+    win_dir = os.environ.get("SystemRoot", "").lower()
+    out = []
+    for pid, title in titles.items():
+        if pid == me:
+            continue
+        try:
+            p = psutil.Process(pid)
+            name, exe, age = p.name(), p.exe(), now - p.create_time()
+        except (psutil.Error, OSError):
+            continue
+        key = (name or "").lower()
+        if not key or key in IGNORE or key in DETECT_SKIP or key in known or age < DETECT_MIN_AGE or HELPER_NAME.search(key):
+            continue
+        if exe and win_dir and exe.lower().startswith(win_dir):
+            continue
+        out.append({"key": key, "name": name, "exe": exe, "title": title, "age": age})
+    return out
+
+
+def detect_queries(title, name):
+    """The names a running program may be listed under: its window title, that title before a " - ...", its file name."""
+    out, seen = [], set()
+    for q in (title, re.split(r"\s[-\u2013\u2014|]\s", title or "")[0], clean_name(Path(name or "").stem)):
+        q = " ".join((q or "").split())[:80]
+        if len(squash(q)) >= 3 and q.lower() not in GENERIC_TITLES and squash(q) not in seen:
+            seen.add(squash(q))
+            out.append(q)
+    return out
+
+
+def steam_result(appid, name, nsfw, tiny=None):
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        adult = ex.submit(steam_is_adult, appid) if not nsfw else None
+        icon = ex.submit(steam_icon, {"id": appid})
+        if adult and adult.result():
+            return None
+        icon = icon.result()
+    return Result(name, icon or tiny, "Steam", tiny, f"https://store.steampowered.com/app/{appid}/",
+                  f"steam:{appid}", f"https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/header.jpg",
+                  {"s": "steam", "id": str(appid)})
+
+
+def steam_app_type(appid):
+    """"game", "software", "dlc"... for a Steam app, or "" if Steam has no such entry. Raises if Steam can't be reached."""
+    d = http_get(STEAM_DETAILS, params={"appids": appid, "filters": "basic"}).json().get(str(appid), {})
+    return str((d.get("data") or {}).get("type") or "") if d.get("success") else ""
+
+
+def exact_match(source, query, nsfw):
+    """The store entry whose title is exactly the query (symbols and spacing aside), or None."""
+    if source == "steam":
+        items = http_get(STEAM_SEARCH, params={"term": normalize_query(query), "cc": "us", "l": "en"}).json().get("items", [])[:8]
+        for it in items:
+            if closeness(it.get("name", ""), query) == 0 and steam_app_type(it["id"]) == "game":  # not a tool that is also sold there
+                return steam_result(str(it["id"]), it["name"], nsfw, it.get("tiny_image"))
+        return None
+    results = SOURCES[source][1](normalize_query(query), nsfw)[0]  # one request: the fuller search retries are for people typing
+    return next((r for r in results if closeness(r.title, query) == 0), None)
+
+
+def probe_game(cand, sources, nsfw):
+    """Which store game a running program is, as a Result: from its Steam library, or because its name is exactly
+    a game's title. None if it isn't one. Raises if every lookup failed (offline), so it is tried again later."""
+    hit = steam_library_game(cand["exe"]) if "steam" in sources else None
+    if hit:
+        return steam_result(hit[0], hit[1], nsfw)
+    errors = answered = 0
+    for q in detect_queries(cand["title"], cand["name"]):
+        for k in sources:
+            try:
+                r = exact_match(k, q, nsfw)
+            except Exception:
+                errors += 1
+                continue
+            answered += 1
+            if r:
+                return r
+    if errors and not answered:
+        raise RuntimeError("offline")
+    return None
+
+
+def square_icon(src, size=128):
+    """A picture from the web as a small square PNG data URI, or None."""
+    try:
+        return png_data_uri(ImageOps.fit(load_source(src), (size, size), getattr(Image, "Resampling", Image).LANCZOS))
+    except Exception:
+        return None
+
+
+def build_toast_data(cand, r, keep_exe=False):
+    """Everything the notification shows, fetched before it opens: the banner and the icon come inside the page."""
+    def get_banner():
+        for attempt in range(3):
+            if not r.banner:
+                return None
+            try:
+                return banner_data(fetch_banner(r.banner))
+            except Exception:
+                time.sleep(1)
+        return None
+
+    def get_icon():
+        if keep_exe:
+            img = extract_icon(cand["exe"], 128)
+            if img:
+                return png_data_uri(img)
+        found = next((u for u in (square_icon(x) for x in (r.icon, r.thumb) if x and x.startswith("https://")) if u), None)
+        if found:
+            return found
+        img = extract_icon(cand["exe"], 128)
+        return png_data_uri(img) if img else None
+
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        fb, fi = ex.submit(get_banner), ex.submit(get_icon)
+        banner, icon = fb.result(), fi.result()
+    return {"key": cand["key"], "proc": cand["name"], "exe_path": cand["exe"], "exe": cand["name"], "title": r.title,
+            "source": r.source, "banner": banner, "icon": icon, "icon_url": r.icon, "banner_url": r.banner,
+            "launch": r.launch, "ref": r.ref, "url": r.url}
+
+
+def place_toast(title, size, first=False):
+    """Puts the notification window in the bottom-right corner of the screen, on top, without taking focus.
+    False if the window isn't there (yet). Windows only."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.WinDLL("user32", use_last_error=True)
+    u.FindWindowW.argtypes, u.FindWindowW.restype = [wintypes.LPCWSTR, wintypes.LPCWSTR], wintypes.HWND
+    u.GetWindowLongW.argtypes, u.GetWindowLongW.restype = [wintypes.HWND, ctypes.c_int], ctypes.c_long
+    u.SetWindowLongW.argtypes, u.SetWindowLongW.restype = [wintypes.HWND, ctypes.c_int, ctypes.c_long], ctypes.c_long
+    u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+    u.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    u.SystemParametersInfoW.argtypes = [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT]
+    hwnd = u.FindWindowW(None, title)
+    if not hwnd:
+        return False
+    if first:  # a tool window: no taskbar button, and it never takes focus
+        u.ShowWindow(hwnd, 0)
+        u.SetWindowLongW(hwnd, -20, u.GetWindowLongW(hwnd, -20) | 0x08000000 | 0x00000080)
+        try:  # rounded corners (Windows 11)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(ctypes.c_int(2)), 4)
+        except Exception:
+            pass
+    try:
+        u.GetDpiForWindow.argtypes, u.GetDpiForWindow.restype = [wintypes.HWND], wintypes.UINT
+        scale = (u.GetDpiForWindow(hwnd) or 96) / 96
+    except Exception:
+        scale = 1.0
+    area = wintypes.RECT()
+    u.SystemParametersInfoW(0x30, 0, ctypes.byref(area), 0)  # the screen minus the taskbar
+    w, h, gap = int(round(size[0] * scale)), int(round(size[1] * scale)), int(round(16 * scale))
+    u.SetWindowPos(hwnd, wintypes.HWND(-1), area.right - w - gap, area.bottom - h - gap, w, h, 0x0010 | 0x0040 | (0x0020 if first else 0))  # topmost, no focus, shown
+    return True
+
+
+TOAST_HTML = """<!doctype html><meta charset=utf-8><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:__FRAME__;color:__TEXT__;font:14px/1.4 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default}
+body{border:1px solid __BORDER__}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid __ACCENT__;outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.banner{position:relative;height:124px;overflow:hidden;background:color-mix(in srgb,__ACCENT__ 26%,__FRAME__) center/cover no-repeat}
+.ghost{position:absolute;left:18px;right:18px;bottom:-6px;font-size:76px;font-weight:700;letter-spacing:.04em;line-height:1;white-space:nowrap;overflow:hidden;color:__ACCENT__;opacity:.22}
+.chip{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:13px;background:rgba(10,6,8,.72);font-size:11.5px;font-weight:600;color:#fff}
+.chip svg{width:12px;height:12px;stroke:__ACCENT__;stroke-width:1.6}
+.x{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(10,6,8,.72);color:#fff;display:grid;place-items:center}
+.x svg{width:14px;height:14px;stroke-width:1.8}
+.body{position:relative;padding:0 18px 12px}
+.head{display:flex;align-items:flex-end;gap:14px;margin-top:-28px}
+.icon{width:64px;height:64px;border-radius:16px;border:3px solid __FRAME__;background:__ACCENT__;color:__ONACCENT__;display:grid;place-items:center;font-size:28px;font-weight:700;flex:none;overflow:hidden}
+.icon img{width:100%;height:100%;object-fit:cover;display:block}
+.meta{min-width:0;padding-bottom:2px}
+.title{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12.5px;color:__MUTED__;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btns{display:flex;gap:8px;margin-top:16px}
+.primary{flex:1;height:40px;border-radius:10px;background:__ACCENT__;color:__ONACCENT__;font-weight:600}
+.primary:hover{filter:brightness(1.08)}
+.alt{height:40px;padding:0 16px;border-radius:10px;border:1px solid __BORDER__;font-weight:500}
+.alt:hover{background:__INPUT__}
+.never{display:block;margin:8px auto 0;height:32px;padding:0 10px;color:__MUTED__;font-size:12.5px}
+.never:hover{color:__TEXT__}
+.bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:__BORDER__}
+.bar i{display:block;height:100%;width:100%;background:__ACCENT__;transition:width .1s linear}
+#done{display:none;align-items:center;gap:12px;height:100%;padding:0 14px}
+#done .icon{width:44px;height:44px;border-radius:11px;border:0;font-size:20px}
+#done .meta{flex:1}#done .title{font-size:14px;font-weight:600}
+.undo{height:36px;padding:0 12px;border-radius:8px;color:__ACCENT__;font-size:13px;font-weight:600}
+.undo:hover{background:__LEAD__}
+body.done #ask{display:none}body.done #done{display:flex}
+</style>
+<div id=ask>
+ <div class=banner id=banner><div class=ghost id=ghost></div>
+  <div class=chip><svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg>Game detected</div>
+  <button class=x id=x aria-label="Close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+ <div class=body>
+  <div class=head><div class=icon id=icon></div><div class=meta><div class=title id=title></div><div class=sub id=sub></div></div></div>
+  <div class=btns><button class=primary id=add>Add to My Games</button><button class=alt id=later>Not now</button></div>
+  <button class=never id=never>Never for this program</button>
+ </div>
+ <div class=bar><i id=bar></i></div>
+</div>
+<div id=done role=status><div class=icon id=icon2></div><div class=meta><div class=title id=title2></div><div class=sub>My Games</div></div><button class=undo id=undo>Undo</button></div>
+<script>
+const D=__DATA__, $=id=>document.getElementById(id);
+let mode="ask", total=__MS__, left=total, hover=false, timer=0, beat=0;
+const api=()=>window.pywebview&&window.pywebview.api;
+function art(box,letter){ box.textContent=""; if(D.icon){const i=new Image(); i.src=D.icon; i.alt=""; box.append(i)} else box.textContent=letter }
+const letter=(D.title.match(/[\\p{L}\\p{N}]/u)||["?"])[0].toUpperCase();
+$("title").textContent=D.title; $("sub").textContent=D.source+" \\u00b7 "+D.exe; $("title2").textContent=D.title+" added";
+art($("icon"),letter); art($("icon2"),letter);
+if(D.banner){ $("banner").style.backgroundImage="url("+D.banner+")"; $("ghost").remove() } else $("ghost").textContent=D.title.toUpperCase();
+function answer(c){ const a=api(); return a?a.answer(c):Promise.resolve({}) }
+function end(){ clearInterval(timer); mode==="ask"?answer("later"):(api()&&api().close()) }
+function run(ms){ clearInterval(timer); total=left=ms; $("bar").style.width="100%";
+  timer=setInterval(()=>{ if(hover){ if(++beat%10===0&&api()) api().ping(); return } left-=100; $("bar").style.width=Math.max(0,left/total*100)+"%"; if(left<=0) end() },100) }
+$("add").onclick=async()=>{ mode="done"; document.body.classList.add("done"); run(__DONE_MS__);
+  const r=await answer("add"); if(r&&r.ok===false) answer("later") };
+$("later").onclick=$("x").onclick=()=>{ clearInterval(timer); answer("later") };
+$("never").onclick=()=>{ clearInterval(timer); answer("never") };
+$("undo").onclick=()=>{ clearInterval(timer); answer("undo") };
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ clearInterval(timer); answer("later") } });
+document.body.onmouseenter=()=>hover=true; document.body.onmouseleave=()=>hover=false;
+function go(){ if(!timer) run(total) }
+window.addEventListener("load",()=>setTimeout(go,500));
+</script>"""
+
+
+def clean_look(raw):
+    """The colors the notification is drawn with: the ones the page sent where they are valid, else the default. None if raw isn't a dict."""
+    if not isinstance(raw, dict):
+        return None
+    return {k: (raw[k].strip() if isinstance(raw.get(k), str) and COLOR_RE.fullmatch(raw[k].strip()) else LOOK_DEFAULT[k]) for k in LOOK_KEYS}
+
+
+def toast_html(data, look, ms=TOAST_SECONDS * 1000):
+    c = clean_look(look) or dict(LOOK_DEFAULT)
+    html = TOAST_HTML
+    for k, v in (("FRAME", c["frame"]), ("INPUT", c["input"]), ("BORDER", c["border"]), ("TEXT", c["text"]), ("MUTED", c["muted"]),
+                 ("ACCENT", c["accent"]), ("ONACCENT", c["onaccent"]), ("LEAD", c["lead"])):
+        html = html.replace(f"__{k}__", v)
+    shown = {k: data.get(k) for k in ("title", "source", "exe", "banner", "icon")}
+    return html.replace("__DONE_MS__", str(TOAST_DONE_SECONDS * 1000)).replace("__MS__", str(int(ms))).replace("__DATA__", json.dumps(shown).replace("<", "\\u003c"))
+
+
+class ToastApi:
+    """What the notification's page can call. Its state lives in the app: the page only reports what was pressed."""
+
+    def __init__(self, owner, title):
+        self._owner, self._title = owner, title
+
+    def answer(self, choice):
+        return self._owner._toast_answer(self._title, str(choice))
+
+    def ping(self):
+        self._owner._toast_ping(self._title)
+
+    def close(self):
+        self._owner._toast_close(self._title)
+
+
 class Api:
     """Every public method here can be called from the page as `pywebview.api.<name>(...)`."""
 
@@ -3084,6 +3510,7 @@ class Api:
         self._spotify = None
         self._updating = False
         self._rpc = None
+        self._app_in_use = None  # the application ID the connection above was made with
         self._running = False
         self._starting = False
         self._started_at = None
@@ -3114,6 +3541,12 @@ class Api:
         self._bn_todo = []
         self._bn_tried = {}
         self._bn_worker = False
+        self._detect_done = set()  # programs already looked at or asked about during this run
+        self._detect_retry = {}  # program -> when to look again (a lookup that couldn't connect)
+        self._toast_lock = threading.RLock()
+        self._toast_queue = deque()  # games ready to be offered, waiting for a moment when a notification can be seen
+        self._toast = None  # the notification on screen: {"title", "data", "window", "at", "mode", "new"}
+        self._toast_n = 0
 
     # ---- plumbing
     def _push(self, event, payload=None):
@@ -3136,6 +3569,7 @@ class Api:
             "sources": cfg["sources"], "source_labels": {k: v[0] for k, v in SOURCES.items()},
             "running": self._running, "started_at": self._started_at,
             "auto_detect": cfg["auto_detect"], "close_action": cfg["close_action"],
+            "detect_games": cfg["detect_games"], "detect_ignored": cfg["detect_ignored"], "keep_exe_icon": cfg["keep_exe_icon"],
             "startup": get_startup_value() is not None, "startup_available": winreg is not None,
             "tray_available": pystray is not None, "apps": cfg["apps"],
             "recent": cfg["recent"],
@@ -3184,12 +3618,244 @@ class Api:
             self._cfg["ext"]["sites"]["spotify"]["status"] = "lyrics" if value else "title"
         elif key == "update_later":
             self._cfg[key] = str(value or "").strip()[:40]
-        elif key in ("app_id", "nsfw", "show_timer", "auto_stop", "auto_detect", "check_updates"):
+        elif key in ("app_id", "nsfw", "show_timer", "auto_stop", "auto_detect", "check_updates", "detect_games", "keep_exe_icon"):
             self._cfg[key] = str(value).strip() if key in ("app_id", "theme") else bool(value)
+            if key == "detect_games" and not self._cfg[key]:
+                self._toast_clear()
         elif key.startswith("source:") and key[7:] in self._cfg["sources"]:
             self._cfg["sources"][key[7:]] = bool(value)
         save_config(self._cfg)
         return True
+
+    # ---- the "Add to My Games?" notification
+    def set_look(self, look):
+        """The page tells the app its colors, so the notification is drawn in the theme in use."""
+        clean = clean_look(look)
+        if clean and clean != self._cfg.get("toast_look"):
+            self._cfg["toast_look"] = clean
+            save_config(self._cfg)
+        return True
+
+    def clear_detect_ignored(self):
+        self._cfg["detect_ignored"] = []
+        save_config(self._cfg)
+        return []
+
+    def _detect_known(self):
+        """Names of the programs that need no question: already in My Games, saved, ignored, or asked about during this run."""
+        cfg = self._cfg
+        known = set(self._detect_done) | set(cfg["detect_ignored"])
+        for r in cfg["recent"]:
+            known.add(str(r.get("key") or "").lower())
+            known.add(str(r.get("proc") or "").lower())
+        known |= {str(a.get("proc") or "").lower() for a in cfg["apps"]}
+        known.discard("")
+        return known
+
+    def _detect_have(self, r):
+        """True if My Games already has this game, under another program name."""
+        for e in self._cfg["recent"]:
+            ref = ref_from_entry(e)
+            if ref and r.ref and ref["s"] == r.ref["s"] and ref["id"] == r.ref["id"]:
+                return True
+            if squash(e.get("title")) == squash(r.title):
+                return True
+        return False
+
+    def _detect_loop(self):
+        time.sleep(4)
+        while True:
+            try:
+                self._detect_step()
+            except Exception:
+                pass
+            time.sleep(1.5)
+
+    def _detect_step(self):
+        """Looks at the programs that have been open a while. A game found in a store goes to the notification, ready to show."""
+        cfg = self._cfg
+        if not cfg.get("detect_games", True):
+            return
+        sources = [k for k in GAME_SOURCES if cfg["sources"].get(k)]
+        if not sources:
+            return
+        now = time.time()
+        self._detect_done &= self._running_names()  # a program asked about is asked about again once it has closed and opened again
+        self._detect_retry = {k: t for k, t in self._detect_retry.items() if t > now}
+        no = cfg["detect_no"]
+        cands = [c for c in visible_candidates(self._detect_known()) if c["key"] not in self._detect_retry
+                 and not (now - no.get((c["exe"] or c["key"]).lower(), 0) < DETECT_NO_DAYS * 86400)]
+        with ThreadPoolExecutor(max_workers=3) as ex:
+            for cand, outcome in zip(cands[:3], ex.map(self._detect_one, cands[:3], [sources] * 3, [cfg["nsfw"]] * 3)):
+                pass
+
+    def _detect_one(self, cand, sources, nsfw):
+        cfg, now, key = self._cfg, time.time(), cand["key"]
+        try:
+            r = probe_game(cand, sources, nsfw)
+        except Exception:  # no connection: try again in a few minutes
+            self._detect_retry[key] = now + 180
+            return None
+        if not r:
+            if cand["age"] < DETECT_SETTLED:  # it may still show a splash screen: look again once it has settled
+                self._detect_retry[key] = now + (DETECT_SETTLED - cand["age"]) + 1
+                return None
+            self._detect_done.add(key)
+            no = cfg["detect_no"]
+            no[(cand["exe"] or key).lower()] = int(now)  # not a game: not looked up again for a while
+            for old in sorted(no, key=no.get)[:max(0, len(no) - 400)]:
+                no.pop(old, None)
+            save_config(cfg)
+            return None
+        self._detect_done.add(key)
+        if self._detect_have(r):
+            return None
+        data = build_toast_data(cand, r, bool(cfg.get("keep_exe_icon")))  # the banner and icon are fetched now, so the notification opens complete
+        data["seen"] = int(time.time())
+        self._toast_enqueue(data)
+        return data
+
+    def _toast_enqueue(self, data):
+        with self._toast_lock:
+            if any(d["key"] == data["key"] for d in self._toast_queue) or (self._toast and self._toast["data"]["key"] == data["key"]):
+                return
+            self._toast_queue.append(data)
+
+    def _toast_loop(self):
+        while True:
+            time.sleep(0.25)
+            try:
+                self._toast_tick()
+            except Exception:
+                pass
+
+    def _toast_tick(self):
+        with self._toast_lock:
+            t = self._toast
+            if t:  # its page closes it by itself; this is for a page that didn't run
+                if time.time() - t["at"] > (TOAST_SECONDS if t["mode"] == "ask" else TOAST_DONE_SECONDS) + 12:
+                    self._toast_close(t["title"])
+                return
+            if not self._toast_queue:
+                return
+            if not self._cfg.get("detect_games", True):
+                self._toast_queue.clear()
+                return
+            if notifications_blocked():  # a full-screen game, a call or quiet hours: it waits, however long that takes
+                return
+            data = self._toast_queue.popleft()
+        self._toast_open(data)
+
+    def _toast_open(self, data):
+        import webview
+        look = clean_look(self._cfg.get("toast_look")) or dict(LOOK_DEFAULT)
+        self._toast_n += 1
+        title = f"{APP_NAME} notification {self._toast_n}"
+        t = {"title": title, "data": data, "window": None, "at": time.time(), "mode": "ask", "new": False}
+        with self._toast_lock:
+            self._toast = t
+        opts = dict(js_api=ToastApi(self, title), width=TOAST_SIZE[0], height=TOAST_SIZE[1], resizable=False, frameless=True,
+                    easy_drag=False, on_top=True, focus=False, min_size=(100, 50), background_color=look["frame"])
+        if os.name == "nt":
+            opts.update(x=-12000, y=-12000)  # out of sight until it is placed in the corner
+        window = None
+        for drop in ((), ("focus",), ("focus", "min_size")):  # older pywebview versions know fewer options
+            try:
+                window = webview.create_window(title, html=toast_html(data, look), **{k: v for k, v in opts.items() if k not in drop})
+                break
+            except TypeError:
+                continue
+            except Exception:
+                break
+        if window is None:
+            self._toast_close(title)
+            return False
+        t["window"] = window
+        for _ in range(80):  # wait for the page (up to 8 seconds), then put the window in place
+            try:
+                if window.events.loaded.is_set():
+                    break
+            except Exception:
+                break
+            time.sleep(0.1)
+        placed = False
+        for _ in range(30):
+            try:
+                placed = place_toast(title, TOAST_SIZE, first=True)
+            except Exception:
+                placed = False
+            if placed:
+                break
+            time.sleep(0.1)
+        if not placed:
+            self._toast_close(title)
+            return False
+        t["at"] = time.time()
+        if self._toast is not t:  # closed while it was opening
+            self._destroy(window)
+        return True
+
+    @staticmethod
+    def _destroy(window):
+        try:
+            window.destroy()
+        except Exception:
+            pass
+
+    def _toast_close(self, title):
+        with self._toast_lock:
+            t = self._toast
+            if not t or t["title"] != title:
+                return
+            self._toast = None
+        if t.get("window") is not None:  # on its own thread: this may be called by the page that is being closed
+            threading.Thread(target=self._destroy, args=(t["window"],), daemon=True).start()
+
+    def _toast_ping(self, title):
+        t = self._toast
+        if t and t["title"] == title:
+            t["at"] = time.time()
+
+    def _toast_clear(self):
+        """Closes the notification and forgets the ones waiting (the setting was switched off, or the app is closing)."""
+        with self._toast_lock:
+            self._toast_queue.clear()
+            t = self._toast
+        if t:
+            self._toast_close(t["title"])
+
+    def _toast_answer(self, title, choice):
+        t = self._toast
+        if not t or t["title"] != title:
+            return {"ok": False}
+        data = t["data"]
+        if choice == "add":
+            key = data["proc"].lower()
+            exists = any(r["key"] == key for r in self._cfg["recent"])
+            keep = bool(self._cfg.get("keep_exe_icon")) and bool(data.get("exe_path"))  # the program's own icon is used when the presence starts
+            p = {"title": data["title"], "icon": None if keep else data.get("icon_url"), "extra": None, "banner": data.get("banner_url"),
+                 "ref": data.get("ref"), "buttons": [{"label": BUTTON_LABELS.get(data["source"], "View page"), "url": data["url"]}] if data.get("url") else []}
+            orig = {"proc": data["proc"], "exe": data["exe_path"], "launch": data.get("launch") or data["exe_path"], "ref": data.get("ref")}
+            if not exists and not self._record_recent(p, orig, touch=True):
+                return {"ok": False}
+            t["new"], t["mode"], t["at"] = not exists, "done", time.time()
+            try:
+                place_toast(title, TOAST_DONE_SIZE)
+            except Exception:
+                pass
+            return {"ok": True}
+        if choice == "never":
+            names = self._cfg["detect_ignored"]
+            if data["proc"].lower() not in names:
+                names.append(data["proc"].lower())
+                del names[:-200]
+            save_config(self._cfg)
+            self._push("detect_ignored", names)
+        elif choice == "undo" and t["new"]:
+            self.remove_recent(data["proc"].lower())
+            self._push("recent", self._cfg["recent"])
+        self._toast_close(title)
+        return {"ok": True}
 
     # ---- the Music tab
     def music_now(self, req=None):
@@ -3454,6 +4120,7 @@ class Api:
                 pass
 
     def _quit_app(self):
+        self._toast_clear()
         save_config(self._cfg)
         self._stop_ext()
         self._stop_spotify()
@@ -3490,6 +4157,9 @@ class Api:
         p = dict(p)
         icon, exe = p.get("icon"), p.pop("exe", None)
         src, crop = p.pop("icon_src", None), p.pop("icon_crop", None)
+        p["discord"] = clean_discord_id(p.get("discord"))
+        if p["discord"]:  # Discord shows its own picture: nothing to host
+            return p
         has_key = bool(self._cfg.get("imgbb_key"))
         if icon and icon.startswith("data:"):  # an image the person added
             img = load_source(icon)
@@ -3540,12 +4210,16 @@ class Api:
         ref = clean_ref(orig.get("ref")) or clean_ref(p.get("ref")) or old_ref
         entry = {"key": key, "title": title, "icon": icon, "extra": p.get("extra") or None, "ref": ref,
                  "buttons": clean_buttons(p.get("buttons")), "banner": str(p.get("banner") or "") or None, "proc": proc or None,
+                 "discord": clean_discord_id(p.get("discord")),
                  "exe": str(orig.get("exe") or "") or None, "launch": launch, "last": int(time.time())}
         old = next((r for r in self._cfg["recent"] if r["key"] == key), None)
+        entry["added"] = int((old or {}).get("added") or time.time())  # when it first got into My Games
         if old and old.get("ref_pinned") and old.get("ref"):  # a page the person chose by hand stays
             entry["ref"], entry["ref_pinned"] = old["ref"], True
         # total seconds the program has been seen running: remembered even if the game was removed before
         entry["played"] = max((old or {}).get("played", 0), self._cfg["playtime"].get(proc.lower(), 0))
+        if old and old.get("banner_view") and entry["banner"] == old.get("banner"):  # so does how it was adjusted
+            entry["banner_view"] = old["banner_view"]
         if old and old.get("banner_custom"):  # a banner the person chose stays
             entry["banner"], entry["banner_custom"] = old.get("banner"), True
         if add:  # added by hand, never played: goes right after the game to continue, which stays on top C_C
@@ -3577,7 +4251,7 @@ class Api:
             return {"error": "Pick a result or a program first."}
         if not str(payload.get("proc") or "").strip():
             return {"error": "Choose the running program first."}
-        p = {k: payload.get(k) for k in ("title", "icon", "extra", "buttons", "banner", "ref")}
+        p = {k: payload.get(k) for k in ("title", "icon", "extra", "buttons", "banner", "ref", "discord")}
         key = str(payload.get("proc")).strip().lower()
         if any(r["key"] == key for r in self._cfg["recent"]):  # already there: save the changes where it is
             if str(p.get("icon") or "").startswith("data:"):
@@ -3765,10 +4439,48 @@ class Api:
         for e in self._cfg["recent"]:
             if e["key"] == key:
                 e["banner"], e["banner_custom"] = banner, bool(banner)
+                e.pop("banner_view", None)  # a new picture starts centered
                 proc = (e.get("proc") or "").lower()
                 for a in self._cfg["apps"]:
                     if proc and a["proc"].lower() == proc:
                         a["banner"] = banner
+        save_config(self._cfg)
+        return {"recent": self._cfg["recent"]}
+
+    def set_banner_view(self, key, view):
+        """How a game's banner is framed: the point at the middle ({x, y} as fractions of the picture) and the zoom. None resets it."""
+        clean = None
+        if isinstance(view, dict):
+            try:
+                x, y, zoom = (float(view[k]) for k in ("x", "y", "zoom"))
+            except (KeyError, TypeError, ValueError):
+                return {"error": "That framing can't be used."}
+            if not all(v == v and abs(v) < 1e6 for v in (x, y, zoom)):  # not a number (nan, inf)
+                return {"error": "That framing can't be used."}
+            zoom = min(4.0, max(1.0, zoom))
+            if zoom > 1.001 or abs(x - .5) > .001 or abs(y - .5) > .001:
+                clean = {"x": round(min(1.0, max(0.0, x)), 4), "y": round(min(1.0, max(0.0, y)), 4), "zoom": round(zoom, 3)}
+        for e in self._cfg["recent"]:
+            if e["key"] == key:
+                if clean:
+                    e["banner_view"] = clean
+                else:
+                    e.pop("banner_view", None)
+        save_config(self._cfg)
+        return {"recent": self._cfg["recent"]}
+
+    def rename_recent(self, key, title):
+        """Gives a game in My Games another title (a saved app of the same program follows)."""
+        title = " ".join(str(title or "").split())[:100]
+        if not title:
+            return {"error": "The title can't be empty."}
+        for e in self._cfg["recent"]:
+            if e["key"] == key:
+                e["title"] = title
+                proc = (e.get("proc") or "").lower()
+                for a in self._cfg["apps"]:
+                    if proc and a["proc"].lower() == proc:
+                        a["title"] = title
         save_config(self._cfg)
         return {"recent": self._cfg["recent"]}
 
@@ -3901,8 +4613,12 @@ class Api:
                 return {"error": err}
         # playing it counts even if Discord isn't open
         self._record_recent({"title": e["title"], "icon": e.get("icon"), "extra": e.get("extra"),
-                             "buttons": e.get("buttons"), "banner": e.get("banner")},
+                             "buttons": e.get("buttons"), "banner": e.get("banner"), "discord": e.get("discord")},
                             {"proc": e.get("proc"), "exe": e.get("exe"), "launch": e.get("launch"), "ref": e.get("ref")})
+        if launch and e.get("launch") and not any(a.get("enabled", True) and (a.get("proc") or "").lower() == (e.get("proc") or "").lower()
+                                                  for a in self._cfg["apps"]):
+            # Play only launches a game that isn't a saved app: its presence is for saved apps (or for Start)
+            return {"launched": True, "title": e["title"], "recent": self._cfg["recent"]}
         carried, prev = [], None
         if self._running:  # what was showing goes back on the pile, to return to when this game closes
             carried = list(self._stack)
@@ -3913,7 +4629,7 @@ class Api:
             self.stop(by_user=False)
         payload = {"title": e["title"], "icon": e.get("icon"), "extra": e.get("extra"),
                    "buttons": e.get("buttons"), "banner": e.get("banner"), "exe": e.get("exe"), "proc": e.get("proc"),
-                   "launch": e.get("launch"), "ref": e.get("ref")}
+                   "launch": e.get("launch"), "ref": e.get("ref"), "discord": e.get("discord")}
         r = self.start(payload, early_record=False)  # already recorded above
         if r.get("ok"):
             r["title"] = e["title"]
@@ -3961,6 +4677,13 @@ class Api:
     def get_recent(self):
         return self._cfg["recent"]
 
+    def discord_match(self, title, proc=None):
+        """The game Discord itself knows under this title or program, or None (also when its list can't be loaded)."""
+        try:
+            return discord_game_match(str(title or ""), str(proc or "") or None)
+        except Exception:
+            return None
+
     # ---- saved apps
     def save_app(self, entry):
         proc = str(entry.get("proc") or "").strip()
@@ -3975,7 +4698,7 @@ class Api:
                 return {"error": str(e)}
         new = {"proc": proc, "exe": str(entry.get("exe") or ""), "title": title, "icon": icon,
                "extra": entry.get("extra") or None, "buttons": clean_buttons(entry.get("buttons")), "banner": str(entry.get("banner") or "") or None,
-               "ref": clean_ref(entry.get("ref")), "enabled": True}
+               "ref": clean_ref(entry.get("ref")), "discord": clean_discord_id(entry.get("discord")), "enabled": True}
         if entry.get("icon_src") and isinstance(entry.get("icon_crop"), dict):  # keep the crop so it can be adjusted later
             new["icon_src"] = entry["icon_src"]
             new["icon_crop"] = entry["icon_crop"]
@@ -3995,7 +4718,7 @@ class Api:
                 if self._auto_entry is not None:
                     self._auto_entry = new
                 self._send(self._prepare({"title": new["title"], "icon": new["icon"], "extra": new["extra"],
-                                          "buttons": new["buttons"], "banner": new.get("banner")}))
+                                          "buttons": new["buttons"], "banner": new.get("banner"), "discord": new.get("discord")}))
             except Exception:
                 pass
         return {"verb": verb, "apps": apps}
@@ -4021,6 +4744,8 @@ class Api:
         threading.Thread(target=self._auto_loop, daemon=True).start()
         threading.Thread(target=self._update_check_later, daemon=True).start()
         threading.Thread(target=self._warm_banners, daemon=True).start()
+        threading.Thread(target=self._detect_loop, daemon=True).start()
+        threading.Thread(target=self._toast_loop, daemon=True).start()
 
     def _auto_loop(self):
         time.sleep(3)
@@ -4080,7 +4805,7 @@ class Api:
         e = entry or src
         return {"title": src.get("title"), "icon": src.get("icon"), "extra": src.get("extra"),
                 "buttons": src.get("buttons") or [], "banner": src.get("banner"), "proc": (entry or {}).get("proc"), "exe": e.get("exe"),
-                "ref": src.get("ref") or e.get("ref"),
+                "ref": src.get("ref") or e.get("ref"), "discord": src.get("discord") or e.get("discord"),
                 "started_at": started_at}
 
     def _fall_back(self, running):
@@ -4124,7 +4849,7 @@ class Api:
         try:
             payload = self._prepare({"title": entry["title"], "icon": entry.get("icon"), "extra": entry.get("extra"),
                                      "buttons": entry.get("buttons"), "banner": entry.get("banner"), "exe": entry.get("exe"),
-                                     "icon_src": entry.get("icon_src"), "icon_crop": entry.get("icon_crop")})
+                                     "icon_src": entry.get("icon_src"), "icon_crop": entry.get("icon_crop"), "discord": entry.get("discord")})
             self._started_at = self._game_started(entry.get("proc")) or int(time.time())
             self._send(payload)
         except Exception:
@@ -4144,7 +4869,7 @@ class Api:
         r = self.start({"title": entry["title"], "icon": entry.get("icon"), "extra": entry.get("extra"),
                         "buttons": entry.get("buttons"), "banner": entry.get("banner"), "exe": entry.get("exe"),
                         "proc": entry.get("proc"), "icon_src": entry.get("icon_src"), "icon_crop": entry.get("icon_crop"),
-                        "ref": entry.get("ref")}, early_record=False)
+                        "ref": entry.get("ref"), "discord": entry.get("discord")}, early_record=False)
         if r.get("error"):  # most likely Discord isn't open yet: keep trying quietly
             self._auto_entry = None
             self._auto_retry_at = time.time() + 8
@@ -4232,7 +4957,7 @@ class Api:
             return {"error": str(e)}
     # ---- Discord presence
     def start(self, payload, early_record=True):
-        app_id = self._app_id()
+        app_id = clean_discord_id(payload.get("discord")) or self._app_id()
         if not (payload.get("title") or "").strip():
             return {"error": "no_title"}
         if self._running or self._starting:
@@ -4249,6 +4974,7 @@ class Api:
         try:
             self._rpc = Presence(app_id)
             self._rpc.connect()
+            self._app_in_use = app_id
             self._started_at = self._game_started(orig.get("proc")) or int(time.time())
             self._send(payload)
         except Exception as e:
@@ -4300,7 +5026,23 @@ class Api:
         self._refresh_tray()
         return {"ok": True, "was_running": was}
 
+    def _switch_app(self, app_id):
+        """Connects again under another application ID (a presence that shows as one of Discord's own games)."""
+        old, self._rpc = self._rpc, None
+        if old:
+            try:
+                old.close()
+            except Exception:
+                pass
+        rpc = Presence(app_id)
+        rpc.connect()
+        self._rpc, self._app_in_use = rpc, app_id
+
     def _send(self, p):
+        game = clean_discord_id(p.get("discord"))
+        want = game or self._app_id()
+        if self._rpc is not None and self._app_in_use not in (None, want):
+            self._switch_app(want)
         self._last_payload = p
         title = clip_text(p["title"])
         self._current_title = title
@@ -4318,6 +5060,8 @@ class Api:
             "status_display_type": None if has_name else 2,
             "buttons": clean_buttons(p.get("buttons")) or None,
         }
+        if game:  # Discord supplies the name, the picture and the game's page: only the lines below it are ours
+            kw = {"state": extra, "start": kw["start"]}
         update = lambda: self._rpc.update(**{k: v for k, v in kw.items() if v is not None and k in params})
         if self._music:
             self._music.external_update(update)
@@ -4358,9 +5102,10 @@ class Api:
                     old.close()
                 except Exception:
                     pass
-            rpc = Presence(self._app_id())
+            use = self._app_in_use or self._app_id()
+            rpc = Presence(use)
             rpc.connect()
-            self._rpc = rpc
+            self._rpc, self._app_in_use = rpc, use
             if self._last_payload:
                 self._send(self._last_payload)
             self._lost = False
