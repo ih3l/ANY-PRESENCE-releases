@@ -4,7 +4,7 @@ Show any game or program as your Discord Rich Presence, especially those that ha
 
 Pick a game, and ANY-PRESENCE sets its title, cover and status on your profile. You can change everything by hand.
 
-<img width="844" height="541" alt="image" src="https://github.com/user-attachments/assets/56408192-17a0-43cd-8767-1b29d8b93bee" />
+<img width="944" height="591" alt="image" src="https://github.com/user-attachments/assets/a874251a-b2ed-4e1d-8c94-60bb20fa178c" />
 
 ## Features
 
