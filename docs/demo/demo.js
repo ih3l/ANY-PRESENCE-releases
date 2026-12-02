@@ -125,17 +125,18 @@ const cfg={app_id:"1234567890123456789",nsfw:false,show_timer:true,auto_stop:tru
  running:false,started_at:null,auto_detect:true,close_action:"background",startup:true,startup_available:true,tray_available:true,
  apps:[{proc:"Spotify.exe",exe:"C:/Apps/Spotify.exe",title:"Spotify",icon:null,extra:"Listening to music",enabled:true,buttons:[]}],
  recent:[mk("Stardew Valley","StardewValley.exe",64,7200,"Day 12, Spring",413150),mk("DARK SOULS III","DarkSoulsIII.exe",31,90000,"Fighting a boss",374320),mk("ELDEN RING","eldenring.exe",12,260000,null,1245620)]};
-cfg.gallery=[];
+cfg.gallery=[]; cfg.detect_games=true; cfg.detect_ignored=[]; cfg.keep_exe_icon=false;
 let program=null, lastPayload=null;
 const push=(ev,d)=>{ if(window.onBackend) window.onBackend(ev,d) };
 const tell=(on,p)=>{ try{ parent.postMessage({type:"presence",on,title:p&&p.title||"",extra:p&&p.extra||"",icon:p&&p.icon||"",buttons:(p&&p.buttons)||[],started:cfg.started_at},"*") }catch(e){} };
 function record(p,proc){ // a game that starts goes to the top of My Games
   const key=(proc||p.title).toLowerCase(); let e=cfg.recent.find(r=>r.key===key);
   if(!e){ e={key,played:0}; }
-  Object.assign(e,{title:p.title,icon:p.icon||null,extra:p.extra||null,buttons:p.buttons||[],proc:proc||null,exe:p.exe||null,launch:p.exe||p.launch||null,ref:p.ref||e.ref||null,last:now()});
+  Object.assign(e,{title:p.title,icon:p.icon||null,extra:p.extra||null,buttons:p.buttons||[],proc:proc||null,exe:p.exe||null,launch:p.exe||p.launch||null,ref:p.ref||e.ref||null,discord:p.discord||null,last:now()});
   cfg.recent=[e].concat(cfg.recent.filter(r=>r!==e));
 }
 const clean=s=>String(s||"").replace(/\.exe$/i,"").replace(/([a-z])([A-Z])/g,"$1 $2");
+const DGAMES=["ELDEN RING","DARK SOULS III","Stardew Valley","Hades","Hollow Knight","Celeste","Cyberpunk 2077","The Witcher 3: Wild Hunt"];
 const API={
  state:async()=>JSON.parse(JSON.stringify(cfg)),
  get_recent:async()=>cfg.recent, running_recent:async()=>[],
@@ -157,9 +158,17 @@ const API={
  toggle_app:async(p,on)=>{ const a=cfg.apps.find(x=>x.proc===p); if(a) a.enabled=on; return true },
  delete_app:async(p)=>{ cfg.apps=cfg.apps.filter(a=>a.proc!==p); return cfg.apps },
  add_recent:async(p)=>{ const key=(p.proc||p.title).toLowerCase(), had=cfg.recent.some(r=>r.key===key);
-   if(had){ const e=cfg.recent.find(r=>r.key===key); Object.assign(e,{title:p.title,extra:p.extra||null,buttons:p.buttons||[],icon:p.icon||e.icon}) }
-   else { const e={key,title:p.title,icon:p.icon||null,extra:p.extra||null,buttons:p.buttons||[],proc:p.proc||null,exe:p.exe||null,launch:p.exe||null,ref:p.ref||null,last:0,played:0}; cfg.recent.splice(Math.min(1,cfg.recent.length),0,e) }
+   if(had){ const e=cfg.recent.find(r=>r.key===key); Object.assign(e,{title:p.title,extra:p.extra||null,buttons:p.buttons||[],icon:p.icon||e.icon,discord:p.discord||null}) }
+   else { const e={key,title:p.title,icon:p.icon||null,extra:p.extra||null,buttons:p.buttons||[],proc:p.proc||null,exe:p.exe||null,launch:p.exe||null,ref:p.ref||null,discord:p.discord||null,last:0,played:0}; cfg.recent.splice(Math.min(1,cfg.recent.length),0,e) }
    return {added:!had,recent:cfg.recent} },
+ rename_recent:async(k,t)=>{ t=String(t||"").split(/\s+/).join(" ").slice(0,100); if(!t) return {error:"The title can't be empty."};
+   const e=cfg.recent.find(r=>r.key===k); if(e) e.title=t; cfg.apps.forEach(a=>{ if(e&&e.proc&&a.proc.toLowerCase()===e.proc.toLowerCase()) a.title=t }); return {recent:cfg.recent} },
+ set_banner_view:async(k,v)=>{ const e=cfg.recent.find(r=>r.key===k); if(!e) return {error:"That game isn't in the list any more."};
+   if(!v||!(v.zoom>=1&&v.zoom<=4)||!isFinite(v.x)||!isFinite(v.y)) return {error:"That framing isn't valid."};
+   if(v.zoom<1.001&&Math.abs(v.x-.5)<.001&&Math.abs(v.y-.5)<.001) delete e.banner_view; else e.banner_view={x:v.x,y:v.y,zoom:v.zoom}; return {recent:cfg.recent} },
+ clear_detect_ignored:async()=>{ cfg.detect_ignored=[]; return [] },
+ // Discord's own list of games can't be read from a browser, so the demo knows a few
+ discord_match:async(t)=>{ const k=tok(t).join(" "), hit=DGAMES.find(g=>k===tok(g).join(" ")); return hit?{id:"1"+String(hit.length).padStart(18,"0"),name:hit,icon:null}:null },
  remove_recent:async(k)=>{ cfg.recent=cfg.recent.filter(r=>r.key!==k); return cfg.recent },
  play_recent:async(k)=>{ await sleep(400); const e=cfg.recent.find(r=>r.key===k); if(!e) return {error:"That game isn't in the list any more."};
    e.last=now(); cfg.recent=[e].concat(cfg.recent.filter(r=>r!==e)); cfg.running=true; cfg.started_at=now();
@@ -176,6 +185,8 @@ const API={
  open_link:async(u)=>{ try{ window.open(u,"_blank","noopener") }catch(e){} },
  minimize:async()=>{}, close:async()=>{}, remember_upload_choice:async()=>{}, gallery_remove:async()=>[]
 };
+{ const st=document.createElement('style'); st.textContent='[data-tab="music"]{display:none!important}'; // music needs Spotify or the browser extension, which a web page can't have
+  (document.head||document.documentElement).appendChild(st) }
 window.pywebview={api:new Proxy(API,{get:(t,k)=>k in t?t[k]:async()=>({})})};
 window.addEventListener("message",e=>{ if(e.source!==parent) return; const d=e.data||{}; if(d.type==="search"){ const q=document.getElementById("q"); if(q&&window.search){ q.value=d.q; window.search() } return } if(d.type==="theme"&&window.applyTheme){ try{ applyTheme(d.id); cfg.theme=d.id }catch(_){} } });
 })();
