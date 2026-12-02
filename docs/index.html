@@ -152,8 +152,8 @@ h1 em{font-style:normal;color:var(--accent-on)}
 .chip{height:32px;padding:0 13px;border-radius:999px;background:var(--neutral);color:var(--text);font-size:13.5px;transition:background .15s}
 .chip:hover{background:var(--neutral-hi)}
 .stagegrid{display:grid;gap:22px;grid-template-columns:minmax(0,860px) 300px;align-items:start}
-.appwrap{position:relative;width:100%;aspect-ratio:860/580;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg)}
-.appwrap iframe{position:absolute;left:0;top:0;width:860px;height:580px;border:0;transform-origin:0 0}
+.appwrap{position:relative;width:100%;aspect-ratio:960/630;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg)}
+.appwrap iframe{position:absolute;left:0;top:0;width:960px;height:630px;border:0;transform-origin:0 0}
 .fine{margin-top:12px;font-size:13px;color:var(--muted)}
 .dc{background:var(--discord);border:1px solid var(--border-hi);border-radius:14px;padding:14px 14px 12px}
 .dc small{display:block;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--discord-text);margin-bottom:10px}
@@ -292,6 +292,8 @@ footer p{max-width:60ch;line-height:1.5}
       <div class="rtile reveal"><div class="ri"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><circle cx="6" cy="7" r="1.3"/><path d="M3 12l3.5-3 2.5 2 2-1.5L14 12"/></svg></div><div class="rn"><b>Your own icons</b><small>Drop, paste or pick any image, then zoom, move and rotate it. The status line is yours to write.</small></div></div>
       <div class="rtile reveal"><div class="ri"><svg viewBox="0 0 16 16"><rect x="1.8" y="5" width="12.4" height="6" rx="3"/><path d="M5.5 8h5"/></svg></div><div class="rn"><b>Buttons</b><small>Add up to two buttons to your presence, like "Get on Steam". Other people see them.</small></div></div>
       <div class="rtile reveal"><div class="ri"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg></div><div class="rn"><b>My Games</b><small>Launch a game in one click, keep your hours played, and give every game its own banner.</small></div></div>
+      <div class="rtile reveal"><div class="ri"><svg viewBox="0 0 16 16"><path d="M8 2.5a3.5 3.5 0 00-3.5 3.5v2.2L3 10.5h10L11.5 8.2V6A3.5 3.5 0 008 2.5zM6.5 12.5a1.5 1.5 0 003 0"/></svg></div><div class="rn"><b>New game alerts</b><small>Open a game and the app offers to add it, with its banner and icon already there.</small></div></div>
+      <div class="rtile reveal"><div class="ri"><svg viewBox="0 0 16 16"><path d="M8 1.5l5 2v4c0 3-2 5.5-5 7-3-1.5-5-4-5-7v-4z"/><path d="M5.8 8l1.6 1.6L10.4 6.6"/></svg></div><div class="rn"><b>Discord's own games</b><small>For games Discord knows, show its name and icon, and let people click through to the game.</small></div></div>
       <div class="rtile reveal"><div class="ri"><svg viewBox="0 0 16 16"><path d="M4 2.5h8a.5.5 0 01.5.5v10.5L8 10.5l-4.5 3V3a.5.5 0 01.5-.5z"/></svg></div><div class="rn"><b>Saved apps</b><small>Save a program once. The presence starts when it opens and stops when it closes.</small></div></div>
       <div class="rtile reveal"><div class="ri"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.6M8 5v.1"/></svg></div><div class="rn"><b>Game info</b><small>Descriptions, trailers, screenshots and ratings from the store, right inside the app.</small></div></div>
       <div class="rtile reveal"><div class="ri"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="5.6" cy="7" r=".9" fill="currentColor"/><circle cx="8.4" cy="5" r=".9" fill="currentColor"/><circle cx="10.8" cy="7.6" r=".9" fill="currentColor"/><path d="M8 14c-1.2 0-1.2-1.4-.3-2 1-.7 1.2-1.9-.2-2"/></svg></div><div class="rn"><b>Themes</b><small>Five to choose from, plus one you design with your own three colors.</small></div></div>
@@ -378,7 +380,7 @@ const rv=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.ta
 $$(".reveal").forEach(e=>rv.observe(e));
 // the demo app, scaled to fit its box
 const wrapEl=$("#appwrap"), frame=$("#appf");
-function fit(){ frame.style.transform="scale("+(wrapEl.clientWidth/860)+")" }
+function fit(){ frame.style.transform="scale("+(wrapEl.clientWidth/960)+")" }
 new ResizeObserver(fit).observe(wrapEl); fit();
 $$(".chip").forEach(c=>c.onclick=()=>{ try{ frame.contentWindow.postMessage({type:"search",q:c.dataset.q},"*") }catch(e){} });
 // what the pretend Discord profile shows, fed by the demo app
