@@ -67,19 +67,20 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 
 /* side rail */
 .shell{flex:1;display:flex;min-height:0}
-.rail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 14px;border-right:1px solid var(--border)}
+.rail{width:152px;flex:none;display:flex;flex-direction:column;gap:4px;padding:10px 10px 14px;border-right:1px solid var(--border)}
 .rail .sp{flex:1}
-.rail-btn{position:relative;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s}
-.rail-btn svg{width:20px;height:20px}
+.rail-btn{position:relative;width:100%;height:42px;border-radius:12px;display:flex;align-items:center;gap:11px;padding:0 12px;text-align:left;font-weight:500;color:var(--muted);transition:background .15s,color .15s}
+.rail-btn svg{width:18px;height:18px}
+.rail-btn span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rail-btn:hover:not(.on):not(:disabled){background:var(--neutral);color:var(--text)}
-.rail-btn.on{background:var(--lead-on-bg);color:var(--lead-on-fg)}
-.rail-btn.on::before{content:"";position:absolute;left:-10px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.rail-btn.on{background:var(--lead-on-bg);color:var(--lead-on-fg);font-weight:600}
+.rail-btn.on::before{content:"";position:absolute;left:-10px;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
 .rail-btn:disabled{opacity:.4;cursor:default}
 
 main{flex:1;overflow:hidden;padding:6px 20px 18px;min-height:0;min-width:0}
 .page{display:none;height:100%;min-height:0}
 .page.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
-.rail-btn .dot{position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+.rail-btn .dot{position:absolute;top:50%;right:12px;margin-top:-4px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
 .help a{color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}.help a:hover{color:var(--accent-hi)}
 .page.help.on{grid-template-columns:minmax(0,1fr)}
 .help .col{max-width:680px}.help #helpsearch{flex:none;margin-bottom:14px}
@@ -162,7 +163,7 @@ input::placeholder{color:var(--muted)}
 .crop:hover{background:var(--accent);color:var(--on-accent)}
 .crop[hidden]{display:none}
 .fields{flex:1;min-width:0}
-.inline{display:block;width:calc(100% + 8px);margin-left:-8px;background:transparent;border:0;border-radius:6px;padding:4px 8px;outline:0;transition:background .15s}
+.inline{text-overflow:ellipsis;display:block;width:calc(100% + 8px);margin-left:-8px;background:transparent;border:0;border-radius:6px;padding:4px 8px;outline:0;transition:background .15s}
 .inline:hover,.inline:focus{background:var(--input)}
 .inline.title{font-size:17px;font-weight:700;height:34px}
 .inline.extra{color:var(--discord-text);height:28px}
@@ -175,7 +176,7 @@ input::placeholder{color:var(--muted)}
 .card.drop{outline:2px dashed var(--accent);outline-offset:3px}
 
 /* program strip */
-.prog{margin-top:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;background:var(--frame);border:1px solid var(--border);border-radius:12px;padding:8px 12px;flex:none}
+.prog{margin-top:8px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;background:var(--frame);border:1px solid var(--border);border-radius:12px;padding:8px 12px;flex:none}
 .prog .pi{width:34px;height:34px;border-radius:8px;background:var(--input);display:grid;place-items:center;overflow:hidden;color:var(--muted)}
 .prog .pi img{width:26px;height:26px}
 .prog .pt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -206,7 +207,7 @@ input::placeholder{color:var(--muted)}
 /* actions */
 .actions{display:flex;gap:10px;margin-top:auto;padding-top:10px;flex:none}
 .actions .btn{flex:1;height:40px}
-.status{margin-top:5px;text-align:center;color:var(--muted);font-size:12px;line-height:1.35;height:32px;flex:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;transition:color .2s}
+.status{margin-top:5px;text-align:center;color:var(--muted);font-size:12px;line-height:1.35;height:34px;flex:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;transition:color .2s}
 .status.err{color:var(--err)}.status.live{color:var(--ok)}
 
 /* settings */
@@ -267,15 +268,31 @@ input::placeholder{color:var(--muted)}
 
 /* keep row: add to My Games / save app */
 .keep{display:flex;gap:8px;margin-top:10px}
+.keep .pill{flex:1;justify-content:center;text-align:center}
+.keep .pill.sq{flex:none;padding:7px 11px}
 .pill{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:10px;background:var(--neutral);color:var(--soft);font-size:12.5px;font-weight:500;transition:background .15s,color .15s}
 .pill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pill:hover{background:var(--neutral-hi);color:var(--text)}
-.pill.dim{opacity:.55}
+.pill:disabled,button.dr:disabled{opacity:.45;cursor:default}.pill:disabled:hover{background:var(--neutral);color:var(--soft)}button.dr:disabled:hover{color:var(--soft)}
 .pill.on{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-on)}
 .res .t{display:flex;flex-direction:column;align-items:flex-start}.res .t b{max-width:100%}.res .t b.lnk{cursor:pointer}.res .t b.lnk:hover{color:var(--accent-on);text-decoration:underline;text-underline-offset:3px}
 /* buttons preview, recent */
 .cbtns{display:flex;gap:8px;margin-top:12px}.cbtns:empty{display:none}
 .cbtns span{flex:1;min-width:0;text-align:center;padding:7px 10px;border-radius:8px;background:var(--neutral);border:1px solid var(--border-hi);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl{margin-top:8px;border:1px solid var(--border);background:var(--frame);border-radius:12px;flex:none}
+.dr{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 12px;width:100%;text-align:left;color:var(--soft);font-size:12.5px}
+.dr+.dr{border-top:1px solid var(--border)}
+.dr .lb{width:40px;flex:none;color:var(--muted)}
+.dr .iconurl{margin:0;flex:1;min-width:0}
+.dr>svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dr .grow{flex:1}
+button.dr{cursor:pointer}button.dr:hover{color:var(--text)}button.dr[hidden]{display:none}
+#keepicon.on,#discordgame.on{color:var(--text)}#keepicon.on .tg,#discordgame.on .tg{background:var(--accent)}#keepicon.on .tg::after,#discordgame.on .tg::after{transform:translateX(16px)}
+.iconurl:has(input:disabled){opacity:.5}
+.dgt{display:flex;gap:6px;min-width:0;overflow:hidden;white-space:nowrap}.dgt small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.dr .cbtns{margin:0;flex:0 1 auto;min-width:0;gap:6px}
+.dr .cbtns span{flex:0 1 auto;max-width:170px;padding:5px 10px}
+.col>.sec+.prog{margin-top:0}
 .btnrow{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:8px;margin-top:8px}
 .btnrow .field{margin:0}
 .hint{color:var(--muted);font-size:12px;margin-top:10px}
@@ -290,6 +307,14 @@ input::placeholder{color:var(--muted)}
 .hero .hi img{width:100%;height:100%;object-fit:cover}.hero .hi img.exe{width:52px;height:52px;object-fit:contain}
 .hero .hinfo{flex:1;min-width:0}.hero h3{font-size:19px;margin:3px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hero small{color:var(--soft)}
 .hero .btn{box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.hero>.hbgw{position:absolute;top:0;right:0;height:100%;width:64%;overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent,#000 55%);mask-image:linear-gradient(to right,transparent,#000 55%);opacity:.9}
+.hero .hbgw .hbg{position:static;display:block;width:100%;height:100%;-webkit-mask-image:none;mask-image:none;opacity:1}
+.htitle{display:flex;align-items:center;gap:4px;min-width:0}.htitle h3{min-width:0}
+.hero .pen{width:26px;height:26px;flex:none;opacity:0;transition:opacity .15s}.hero:hover .pen,.hero .pen:focus-visible{opacity:1}
+.hrename{width:100%;max-width:300px;height:32px;margin:1px 0;padding:0 10px;border-radius:9px;border:1px solid var(--accent);background:var(--input);color:var(--text);font:inherit;font-size:17px;font-weight:600;outline:0}
+.hero .bnbtn.adjbtn{right:42px}
+.bnframe{position:relative;width:100%;aspect-ratio:2.6;overflow:hidden;border-radius:12px;background:var(--input);cursor:grab;touch-action:none;user-select:none}
+.bnframe:active{cursor:grabbing}.bnframe img{display:block;pointer-events:none;-webkit-user-drag:none}
 .gm .hero{margin-bottom:0}
 .hero h3{cursor:pointer;width:fit-content;max-width:100%;text-decoration:underline transparent;text-underline-offset:3px;transition:text-decoration-color .15s}
 .hero h3:hover,.hero h3:focus-visible{text-decoration-color:var(--soft);outline:0}
@@ -406,7 +431,26 @@ input::placeholder{color:var(--muted)}
 .rtile:hover .pl{opacity:1}
 .rtile .icon-btn{position:absolute;top:5px;right:5px;width:22px;height:22px;background:rgba(10,12,14,.78);color:#fff;opacity:0;transition:opacity .15s;z-index:2}
 .rtile:hover .icon-btn{opacity:1}
-#page-recent .field{display:block;margin:12px 0 16px;flex:none}
+#page-recent .sec{gap:10px;justify-content:flex-start}.cnt{color:var(--muted);font-size:12px}
+.gtools{display:flex;align-items:center;gap:8px;margin:12px 0 16px;flex:none}
+#page-recent .field{display:block;margin:0;flex:1;min-width:0}
+.sortwrap{position:relative;flex:none}
+.sortbtn{height:38px;display:flex;align-items:center;gap:7px;padding:0 11px 0 13px;border-radius:10px;background:var(--input);border:1px solid var(--border);transition:border-color .15s}
+.sortbtn:hover,.sortbtn[aria-expanded=true]{border-color:var(--accent-on)}
+.sortbtn span{color:var(--muted)}.sortbtn b{font-weight:500}.sortbtn svg{width:14px;height:14px;color:var(--muted)}
+.menu{position:absolute;right:0;top:44px;z-index:6;width:200px;padding:5px;border-radius:12px;background:var(--frame);border:1px solid var(--border-hi);box-shadow:var(--shadow)}
+.menu button{display:flex;align-items:center;justify-content:space-between;width:100%;height:34px;padding:0 10px;border-radius:8px;text-align:left}
+.menu button:hover{background:var(--neutral)}
+.menu button.on{background:var(--lead-on-bg);color:var(--lead-on-fg);font-weight:600}
+.menu button svg{width:13px;height:13px;stroke-width:2.2;opacity:0}.menu button.on svg{opacity:1}
+.viewseg button{width:34px;height:32px;padding:0;display:grid;place-items:center}
+.rgrid.list{grid-template-columns:minmax(0,1fr);gap:8px}
+.rgrid.list .rtile{display:flex;align-items:center;gap:12px;padding:8px 44px 8px 8px}
+.rgrid.list .rtile .ri{width:48px;height:48px;aspect-ratio:auto;flex:none;border-radius:9px;font-size:20px}
+.rgrid.list .rtile .rn{flex:1;min-width:0;padding:0;order:1}
+.rgrid.list .rtile .pl{position:static;aspect-ratio:auto;background:none;opacity:1;order:2;display:block}
+.rgrid.list .rtile .icon-btn{top:50%;right:10px;margin-top:-11px}
+.rgrid.list .rtile:hover{transform:none}
 #page-recent .sec{margin-bottom:0}
 
 .hero .bnbtn{position:absolute;top:8px;right:8px;width:28px;height:28px;background:rgba(10,12,14,.7);color:#fff;opacity:0;transition:opacity .15s;z-index:2}
@@ -419,6 +463,38 @@ input::placeholder{color:var(--muted)}
 .bn-item .src{position:absolute;left:5px;bottom:5px;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:rgba(10,12,14,.75);color:#fff}
 .bn-item.sk{animation:pulse 1.2s ease-in-out infinite;cursor:default}
 @keyframes pulse{50%{opacity:.45}}
+
+/* settings: short list of sections */
+#page-settings.on{grid-template-columns:minmax(0,1fr)}
+#page-settings .col{max-width:680px}
+.sglist{display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
+.sg{border:1px solid var(--border);border-radius:14px;background:var(--input);overflow:hidden;transition:border-color .15s}
+.sg:hover,.sg[open]{border-color:var(--border-hi)}
+.sg>summary{list-style:none;display:flex;align-items:center;gap:14px;height:58px;padding:0 16px;cursor:pointer;font-weight:600;font-size:14px}
+.sg>summary::-webkit-details-marker{display:none}
+.sg>summary:focus-visible{outline:2px solid var(--accent-on);outline-offset:-2px;border-radius:14px}
+.sgi{width:34px;height:34px;border-radius:10px;background:var(--lead-on-bg);color:var(--lead-on-fg);display:grid;place-items:center;flex:none}
+.sgt{flex:1}
+.sgs{color:var(--muted);font-weight:400;font-size:12.5px}.sgs.warn{color:var(--accent-on);font-weight:600}
+.sg .chev{color:var(--muted);transition:transform .2s}.sg[open] .chev{transform:rotate(90deg)}
+.sgb{padding:0 16px 6px 64px}
+.sgb .switch,.sgb .row-set{border-top:1px solid var(--border);border-bottom:0;padding:0;min-height:50px}
+.sgb .switch .lead{display:none}
+.sgb .sf{flex:0 0 230px;margin:0 0 0 auto}.sgb .sf input{height:34px;font-size:12.5px}
+.sgb .row-set>span:first-child{flex:1}
+.sgb .themes{padding:12px 0 8px;border-top:1px solid var(--border)}
+.sg[data-sg=theme] .sgb{padding-left:16px}
+.q{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--accent-on);flex:none;margin-right:-6px;transition:background .15s}
+.q:hover{background:var(--lead-on-bg)}.q:focus-visible{outline:2px solid var(--accent-on)}.q svg{width:17px;height:17px}
+.srcchips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 8px;border-top:1px solid var(--border)}
+.srcchip{--c:var(--muted);height:34px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:8px;border:1px solid var(--border);color:var(--muted);font-size:12.5px;transition:border-color .15s,color .15s}
+.srcchip:hover{border-color:var(--border-hi)}
+.srcchip img{width:14px;height:14px;border-radius:3px;transition:filter .2s}.srcchip svg{width:14px;height:14px}
+.srcchip:not(.on) img{filter:grayscale(1) opacity(.5)}
+.srcchip.on{border-color:var(--c);color:var(--text);font-weight:600}.srcchip.on svg{stroke:var(--c)}
+.backbtn{position:sticky;top:0;z-index:3;box-shadow:0 0 0 6px var(--bg);align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;margin-bottom:12px;border-radius:16px;background:var(--input);border:1px solid var(--border);color:var(--soft);flex:none;transition:border-color .15s,color .15s}
+.backbtn:hover{border-color:var(--border-hi);color:var(--text)}.backbtn svg{width:14px;height:14px}
+.acc.flash{animation:glow .9s ease-out}.help .acc{scroll-margin-top:52px}
 
 /* modals */
 .overlay{position:fixed;inset:0;background:var(--overlay);display:none;align-items:center;justify-content:center;z-index:10;backdrop-filter:blur(2px)}
@@ -463,20 +539,31 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 
   <div class="shell">
     <aside class="rail">
-      <button class="rail-btn on" data-tab="presence" aria-label="Presence" title="Presence"><svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4a.5.5 0 00.77.42l8.1-5.2a.5.5 0 000-.84l-8.1-5.2a.5.5 0 00-.77.42z"/></svg></button>
-      <button class="rail-btn" data-tab="music" aria-label="Music" title="Music"><svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg></button>
-      <button class="rail-btn" data-tab="apps" aria-label="My apps" title="My apps"><svg viewBox="0 0 16 16"><path d="M4 2.5h8a.5.5 0 01.5.5v10.5L8 10.5l-4.5 3V3a.5.5 0 01.5-.5z"/></svg></button>
-      <button class="rail-btn" data-tab="recent" aria-label="My Games" title="My Games"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg></button>
+      <button class="rail-btn on" data-tab="presence" aria-label="Presence"><svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4a.5.5 0 00.77.42l8.1-5.2a.5.5 0 000-.84l-8.1-5.2a.5.5 0 00-.77.42z"/></svg><span>Presence</span></button>
+      <button class="rail-btn" data-tab="music" aria-label="Music"><svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg><span>Music</span></button>
+      <button class="rail-btn" data-tab="apps" aria-label="My apps"><svg viewBox="0 0 16 16"><path d="M4 2.5h8a.5.5 0 01.5.5v10.5L8 10.5l-4.5 3V3a.5.5 0 01.5-.5z"/></svg><span>My apps</span></button>
+      <button class="rail-btn" data-tab="recent" aria-label="My Games"><svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg><span>My Games</span></button>
       <div class="sp"></div>
-      <button class="rail-btn" data-tab="help" aria-label="Help" title="Help"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button>
-      <button class="rail-btn" data-tab="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 16 16"><path d="M2 4h5M11.5 4H14M2 8h1.5M8 8h6M2 12h7M13 12h1"/><circle cx="9.2" cy="4" r="1.7"/><circle cx="5.7" cy="8" r="1.7"/><circle cx="11.2" cy="12" r="1.7"/></svg></button>
+      <button class="rail-btn" data-tab="help" aria-label="Help"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg><span>Help</span></button>
+      <button class="rail-btn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 16 16"><path d="M2 4h5M11.5 4H14M2 8h1.5M8 8h6M2 12h7M13 12h1"/><circle cx="9.2" cy="4" r="1.7"/><circle cx="5.7" cy="8" r="1.7"/><circle cx="11.2" cy="12" r="1.7"/></svg><span>Settings</span></button>
     </aside>
 
     <main>
       <section class="page on" id="page-presence">
         <div class="col">
-          <div class="sec"><h2>Find your game</h2></div>
-          <div class="row" style="margin-top:12px">
+          <div class="sec"><h2>Program</h2></div>
+          <div class="prog" id="prog">
+            <div class="pi" id="pi"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="9" rx="1.5"/><path d="M6 14h4"/></svg></div>
+            <div class="pt none" id="pt">No program</div>
+            <button class="btn sm ghost" id="clearprog">Remove</button>
+            <div class="pbtns">
+              <button class="btn sm ghost" id="choose" title="Pick from the programs running now">Running</button>
+              <button class="btn sm ghost" id="browse" title="Find a program's .exe file">Browse</button>
+              <button class="btn sm on" id="useprog">Use as presence</button>
+            </div>
+          </div>
+          <div class="sec" style="margin-top:10px"><h2>Find your game</h2></div>
+          <div class="row" style="margin-top:4px">
             <label class="field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
               <input id="q" placeholder="Game or program name" autocomplete="off" spellcheck="false">
               <button class="xbtn" id="qclear" aria-label="Clear search" hidden><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></label>
@@ -487,14 +574,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 
         <div class="col">
           <div class="sec"><h2>On Discord</h2>
-            <div class="row" style="gap:6px">
-              <button class="icon-btn" id="btnsbtn" aria-label="Buttons" title="Buttons" style="width:26px;height:26px"><svg viewBox="0 0 16 16"><rect x="1.5" y="5" width="13" height="6" rx="2"/><path d="M5 8h6"/></svg></button>
-              <button class="icon-btn" id="clear" aria-label="Clear" title="Clear" style="width:26px;height:26px"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
-          <div class="keep" id="keep">
-            <button class="pill" id="saveapp" type="button"><svg viewBox="0 0 16 16"><path d="M4 2.5h8a.5.5 0 01.5.5v10.5L8 10.5l-4.5 3V3a.5.5 0 01.5-.5z"/></svg><span>Save app</span></button>
-            <button class="pill" id="addgame" type="button"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg><span>Add to My Games</span></button>
-          </div>
-          <div class="card" id="card" style="margin-top:8px">
+            <button class="pill" id="clear" type="button" title="Empty the preview. Use as presence brings the program back"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg><span>Clear</span></button></div>
+          <div class="card" id="card" style="margin-top:4px">
             <div class="card-top"><span class="label">PLAYING A GAME</span><span class="chip" id="chip"></span></div>
             <div class="card-body">
               <div class="cover" id="cover">
@@ -506,23 +587,22 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
                 <div class="elapsed" id="elapsed"></div>
               </div>
             </div>
-            <div class="cbtns" id="cbtns"></div>
           </div>
-          <label class="field plain iconurl"><input id="iconurl" placeholder="Icon URL, or drop an image" spellcheck="false" autocomplete="off">
-            <button class="icon-btn pick" id="pickimg" type="button" aria-label="Choose an image" title="Choose an image"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="7" r="1.2"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/></svg></button>
-            <input type="file" id="imgfile" accept="image/*" hidden></label>
-
-          <div class="prog" id="prog">
-            <div class="pi" id="pi"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="9" rx="1.5"/><path d="M6 14h4"/></svg></div>
-            <div class="pt none" id="pt">No program</div>
-            <div class="pbtns">
-              <button class="btn sm ghost" id="choose">Choose</button>
-              <button class="btn sm ghost" id="browse">Browse</button>
-              <button class="btn sm on" id="useprog" hidden>Use as presence</button>
-              <button class="icon-btn" id="clearprog" hidden aria-label="Remove program"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
-            </div>
+          <div class="dl">
+            <div class="dr"><span class="lb">Icon</span>
+              <label class="field plain iconurl"><input id="iconurl" placeholder="Image link, or drop an image" spellcheck="false" autocomplete="off">
+                <button class="icon-btn pick" id="pickimg" type="button" aria-label="Choose an image" title="Choose an image"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="7" r="1.2"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/></svg></button>
+                <input type="file" id="imgfile" accept="image/*" hidden></label></div>
+            <button class="dr" id="keepicon" type="button" title="Show the program's own icon instead of the store's"><svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="9" rx="1.5"/><path d="M6 14h4M8 11.5V14"/></svg><span class="grow">Keep the program's icon</span><i class="tg"></i></button>
+            <button class="dr" id="discordgame" type="button" disabled title="Discord doesn't list this game"><svg viewBox="0 0 16 16"><path d="M8 1.5l5 2v4c0 3-2 5.5-5 7-3-1.5-5-4-5-7v-4z"/><path d="M5.8 8l1.6 1.6L10.4 6.6"/></svg><span class="grow dgt"><span>Show as Discord's own game</span><small id="dgname"></small></span><i class="tg"></i></button>
+            <div class="dr"><span class="lb">Links</span><div class="cbtns" id="cbtns"></div>
+              <button class="pill" id="btnsbtn" type="button" style="margin-left:auto"><svg viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M7 4.5l.9-.9a2.4 2.4 0 013.4 3.4l-.9.9M9 11.5l-.9.9A2.4 2.4 0 014.7 9l.9-.9"/></svg><span>Add link</span></button></div>
           </div>
 
+          <div class="keep" id="keep">
+            <button class="pill" id="addgame" type="button"><svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg><span>Add to My Games</span></button>
+            <button class="pill" id="saveapp" type="button"><svg viewBox="0 0 16 16"><path d="M4 2.5h8a.5.5 0 01.5.5v10.5L8 10.5l-4.5 3V3a.5.5 0 01.5-.5z"/></svg><span>Save to My apps</span></button>
+          </div>
           <div class="actions">
             <button class="btn" id="start">Start</button>
             <button class="btn ghost" id="update">Update</button>
@@ -565,24 +645,37 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
       </section>
 
       <section class="page" id="page-recent">
-        <div class="sec"><h2>My Games</h2></div>
-        <label class="field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
-          <input id="rq" placeholder="Search My Games" autocomplete="off" spellcheck="false"></label>
+        <div class="sec"><h2>My Games</h2><span class="cnt" id="gcount"></span></div>
+        <div class="gtools" id="gtools">
+          <label class="field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+            <input id="rq" placeholder="Search My Games" autocomplete="off" spellcheck="false"></label>
+          <div class="sortwrap">
+            <button class="sortbtn" id="sortbtn" type="button" aria-haspopup="listbox" aria-expanded="false"><span>Sort</span><b id="sortlabel"></b><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+            <div class="menu" id="sortmenu" role="listbox" aria-label="Sort by" hidden></div>
+          </div>
+          <div class="seg viewseg" id="viewseg">
+            <button data-v="grid" aria-label="Grid view" title="Grid"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg></button>
+            <button data-v="list" aria-label="List view" title="List"><svg viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
+          </div>
+        </div>
         <div class="reclist" id="recent"></div>
       </section>
 
       <section class="page help" id="page-help">
         <div class="col scroll">
+          <button class="backbtn" id="helpback" type="button" hidden><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg>Back to Settings</button>
           <label class="field" id="helpsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
             <input id="hq" placeholder="Search help" autocomplete="off" spellcheck="false"></label>
-          <details class="acc" open><summary><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg>Get started<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><ol><li>Search a game or pick a running program.</li><li>Press Start.</li></ol><p>Optional: to use your own Discord application, add its ID at the bottom of Settings. Create one at <a data-url="https://discord.com/developers/applications">discord.com/developers/applications</a>.</p></div></details>
-          <details class="acc"><summary><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3"/><path d="M3 12l3.5-3.5L9 11l2-2 2 2"/></svg>Icons<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Search results bring their own cover. To use another one, paste a link, drop or paste an image, or use the image button next to the link box. The crop button on the cover zooms, moves and rotates it.</p><p>An ImgBB API key (free at <a data-url="https://api.imgbb.com/">api.imgbb.com</a>) in Settings hosts your own images and program icons so Discord can show them.</p></div></details>
-          <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M5 11a2.5 2.5 0 010-3.5L6.5 6M11 5a2.5 2.5 0 010 3.5L9.5 10"/></svg>Buttons<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>The link button above the preview adds up to two buttons to your presence. Picking a Steam, GOG or VNDB result fills one in. Other people see them, you don't.</p></div></details>
-          <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M4 2.5h8v11L8 10.5l-4 3z"/></svg>Saved apps<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>The bookmark button saves the current title, icon and program. Saved apps start the presence by themselves when the program opens, and stop when it closes. Stopping by hand keeps it off until the program is closed and opened again.</p></div></details>
-          <details class="acc"><summary><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>My Games<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Games you started, saved or added with “Add to My Games” (with a program chosen) show up here, with the time you've played. Play launches the game and shows it on Discord. Click a game to change its banner. Click a game's title, here or in the search results, to see its store page info: description, trailers, screenshots, ratings and details. If Discord is closed, the presence starts when it opens. With several games open, closing the one on Discord brings back the previous one.</p></div></details>
-          <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg>Spotify app<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Turn on “Show what I play” in Settings to show the song playing in the Spotify desktop app. “Lyrics in the status” shows the synced lyrics.</p><p>Optional, for the exact cover right away (needs Spotify Premium on the account that creates it):</p><ol><li>Open the <a data-url="https://developer.spotify.com/dashboard">Spotify Developer Dashboard</a> and create an app. Any name works. For the redirect URI use http://127.0.0.1:3000/callback (it is never used).</li><li>Open the app's Settings and copy the Client ID and the Client Secret.</li><li>Paste both in Settings, under Spotify app.</li></ol><p>Without them the cover is found through ImgBB, or by search.</p></div></details>
-          <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M2.5 8h11M8 2.5v11"/></svg>Background<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Set “When the window closes” to Tray to keep ANY-PRESENCE running. Open it again from the tray icon.</p></div></details>
-          <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M8 2l6.5 11.5h-13zM8 6.5v3"/></svg>Problems<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>No presence in Discord: Discord must be open and Activity Status on in Discord's settings.</p><p>Slow searches or uploads: try Connection → IPv4 in Settings.</p></div></details>
+          <details class="acc" id="h-start" open><summary><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg>Get started<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><ol><li>Search a game or pick a running program.</li><li>Press Start.</li></ol><p>“Clear” empties the preview. “Use as presence” brings the program back.</p><p>Optional: to use your own Discord application, add its ID in Settings, under System. Create one at <a data-url="https://discord.com/developers/applications">discord.com/developers/applications</a>.</p></div></details>
+          <details class="acc" id="h-icons"><summary><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3"/><path d="M3 12l3.5-3.5L9 11l2-2 2 2"/></svg>Icons<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Search results bring their own cover. To use another one, paste a link, drop or paste an image, or use the image button next to the link box. The crop button on the cover zooms, moves and rotates it. With a program chosen, “Keep the program's icon” keeps the program's own icon when you pick a game from a store, so only the title, banner and links come from it. Turn it on for every game in Settings, under Search.</p><p>An ImgBB API key (free at <a data-url="https://api.imgbb.com/">api.imgbb.com</a>) in Settings hosts your own images and program icons so Discord can show them. <a data-go="images">Open it in Settings</a></p></div></details>
+          <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M5 11a2.5 2.5 0 010-3.5L6.5 6M11 5a2.5 2.5 0 010 3.5L9.5 10"/></svg>Buttons<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>“Add link”, under the preview, adds up to two buttons to your presence. Picking a Steam, GOG or VNDB result fills one in. Other people see them, you don't.</p></div></details>
+          <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M8 1.5l5 2v4c0 3-2 5.5-5 7-3-1.5-5-4-5-7v-4z"/><path d="M5.8 8l1.6 1.6L10.4 6.6"/></svg>Discord's own game<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>When Discord already knows the game, “Show as Discord's own game” makes your presence look like the real one: Discord's name and icon, and a click on the name opens the game's page in Discord, if it has one. The title, icon and links come from Discord then. The two lines under the title and the timer stay yours.</p><p>It only works for games on Discord's list. If you are really playing it, Discord may also show it by itself: turn off its game detection for that game, or you'll see it twice.</p></div></details>
+          <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M4 2.5h8v11L8 10.5l-4 3z"/></svg>Saved apps<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>“Save to My apps” saves the current title, icon and program. Saved apps start the presence by themselves when the program opens, and stop when it closes. Stopping by hand keeps it off until the program is closed and opened again.</p></div></details>
+          <details class="acc"><summary><svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg>My Games<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Games you started, saved or added with “Add to My Games” (with a program chosen) show up here, with the time you've played. Play launches the game, and shows it on Discord if it is a saved app. Hover a game's card for the pencil, to rename it, and the banner buttons, to change the banner or zoom and move it. Click a game's title, here or in the search results, to see its store page info: description, trailers, screenshots, ratings and details. If Discord is closed, the presence starts when it opens. With several games open, closing the one on Discord brings back the previous one.</p></div></details>
+          <details class="acc" id="h-spotify"><summary><svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg>Spotify app<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Turn on “Show what I play” in Settings to show the song playing in the Spotify desktop app. “Lyrics in the status” shows the synced lyrics.</p><p>Optional, for the exact cover right away (needs Spotify Premium on the account that creates it):</p><ol><li>Open the <a data-url="https://developer.spotify.com/dashboard">Spotify Developer Dashboard</a> and create an app. Any name works. For the redirect URI use http://127.0.0.1:3000/callback (it is never used).</li><li>Open the app's Settings and copy the Client ID and the Client Secret.</li><li>Paste both in Settings, under Spotify.</li></ol><p><a data-go="spotify">Open them in Settings</a></p><p>Without them the cover is found through ImgBB, or by search.</p></div></details>
+          <details class="acc" id="h-notify"><summary><svg viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 018 0v4l1 1.5H3zM6.5 14a1.7 1.7 0 003 0"/></svg>Game notification<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>When a program that is a game in Steam, GOG, VNDB or DLsite has been open for a moment, a notification offers to add it to My Games, with its banner and icon. It stays for 10 seconds. If a full-screen game hides it, it waits until you can see it.</p><p>“Never for this program” stops it asking about that program. “Clear list”, in Settings, brings them all back. To find the game, the program's name is searched in those stores. Turn it off with “Offer to add games I play”. <a data-go="presence">Open it in Settings</a></p></div></details>
+          <details class="acc" id="h-bg"><summary><svg viewBox="0 0 16 16"><path d="M2.5 8h11M8 2.5v11"/></svg>Background<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Set “When the window closes” to Tray to keep ANY-PRESENCE running. Open it again from the tray icon.</p></div></details>
+          <details class="acc" id="h-problems"><summary><svg viewBox="0 0 16 16"><path d="M8 2l6.5 11.5h-13zM8 6.5v3"/></svg>Problems<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>No presence in Discord: Discord must be open and Activity Status on in Discord's settings.</p><p>Slow searches or uploads: try Connection → IPv4 in Settings.</p></div></details>
           <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z"/></svg>Terms &amp; Privacy<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>What the app contacts, what stays on your PC, and the terms of use. <a data-url="https://ih3l.github.io/ANY-PRESENCE-releases/terms.html">Read the Terms &amp; Privacy</a></p></div></details>
           <p id="helpnone" hidden>No results.</p>
         </div>
@@ -590,35 +683,43 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 
       <section class="page" id="page-settings">
         <div class="col scroll">
-          <div class="group"><h2>Presence</h2>
+          <div class="sglist">
+          <details class="sg" data-sg="presence"><summary><span class="sgi"><svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4a.5.5 0 00.77.42l8.1-5.2a.5.5 0 000-.84l-8.1-5.2a.5.5 0 00-.77.42z"/></svg></span><span class="sgt">Presence</span><span class="sgs" id="st-presence"></span><svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="sgb">
             <div class="switch" data-set="show_timer" data-icon="clock" data-label="Show elapsed time"></div>
             <div class="switch" data-set="auto_stop" data-icon="power" data-label="Stop when the program closes"></div>
-            <div class="switch" data-set="auto_detect" data-icon="radar" data-label="Start activity when a saved app is running"></div></div>
-          <div class="group"><h2>System</h2>
-            <div class="switch" data-set="startup" data-icon="win" data-label="Start with Windows" id="startuprow"></div>
-            <div class="row-set"><span>When the window closes</span>
-              <div class="seg" id="closeseg"><button data-v="quit">Quit</button><button data-v="background" id="traybtn">Tray</button></div></div>
-            <div class="switch" data-set="check_updates" data-icon="update" data-label="Check for updates on start"></div>
-            <div class="row-set"><span id="verlabel">ANY-PRESENCE</span><button class="btn sm ghost" id="chkupd">Check for updates</button></div>
-            <div class="row-set"><span>Connection</span>
-              <div class="seg" id="netseg"><button data-v="auto">Auto</button><button data-v="ipv4">IPv4</button><button data-v="ipv6">IPv6</button></div></div></div>
-          <div class="group"><h2>ImgBB API key</h2>
-            <label class="field plain"><input id="imgbbkey" type="password" placeholder="Free at api.imgbb.com" spellcheck="false" autocomplete="off"></label></div>
-          <details class="adv"><summary>Use your own Discord application</summary>
-            <label class="field plain"><input id="appid" placeholder="Application ID (leave empty to use the built-in one)" spellcheck="false" autocomplete="off"></label></details>
-        </div>
-        <div class="col scroll">
-          <div class="group"><h2>Theme</h2><div class="themes" id="themes"></div></div>
-          <div class="group"><h2>Browser extension</h2>
-            <div class="switch" data-set="ext_on" data-icon="radar" data-label="Allow the extension"></div></div>
-          <div class="group"><h2>Spotify app</h2>
+            <div class="switch" data-set="auto_detect" data-icon="radar" data-label="Start when a saved app runs"></div>
+            <div class="switch" data-set="detect_games" data-icon="bell" data-label="Offer to add games I play"></div>
+            <div class="row-set"><span id="ignlabel">No ignored programs</span><button class="btn sm ghost" id="clrign" type="button">Clear list</button><button class="q" type="button" data-help="h-notify" aria-label="About the notification" title="About the notification"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button></div>
+          </div></details>
+          <details class="sg" data-sg="spotify"><summary><span class="sgi"><svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg></span><span class="sgt">Spotify</span><span class="sgs" id="st-spotify"></span><svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="sgb">
             <div class="switch" data-set="desktop_spotify" data-icon="note" data-label="Show what I play"></div>
             <div class="switch" data-set="spotify_lyrics" data-icon="note" data-label="Lyrics in the status"></div>
-            <label class="field plain"><input id="spid" placeholder="Spotify Client ID (optional, for faster covers)" spellcheck="false" autocomplete="off"></label>
-            <label class="field plain"><input id="spsecret" type="password" placeholder="Spotify Client Secret" spellcheck="false" autocomplete="off"></label></div>
-          <div class="group"><h2>Search</h2>
+            <div class="row-set"><span>Client ID</span><label class="field plain sf"><input id="spid" placeholder="Optional" spellcheck="false" autocomplete="off"></label><button class="q" type="button" data-help="h-spotify" aria-label="How to get the Spotify keys" title="How to get the Spotify keys"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button></div>
+            <div class="row-set"><span>Client Secret</span><label class="field plain sf"><input id="spsecret" type="password" placeholder="Optional" spellcheck="false" autocomplete="off"></label><button class="q" type="button" data-help="h-spotify" aria-label="How to get the Spotify keys" title="How to get the Spotify keys"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button></div>
+          </div></details>
+          <details class="sg" data-sg="ext"><summary><span class="sgi"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg></span><span class="sgt">Browser extension</span><span class="sgs" id="st-ext"></span><svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="sgb">
+            <div class="switch" data-set="ext_on" data-icon="radar" data-label="Allow the extension"></div>
+          </div></details>
+          <details class="sg" data-sg="images"><summary><span class="sgi"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3"/><path d="M3 12l3.5-3.5L9 11l2-2 2 2"/></svg></span><span class="sgt">Images</span><span class="sgs" id="st-images"></span><svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="sgb">
+            <div class="row-set"><span>ImgBB API key</span><label class="field plain sf"><input id="imgbbkey" type="password" placeholder="Key" spellcheck="false" autocomplete="off"></label><button class="q" type="button" data-help="h-icons" aria-label="How to get an ImgBB key" title="How to get an ImgBB key"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button></div>
+          </div></details>
+          <details class="sg" data-sg="theme"><summary><span class="sgi"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 010 12z" fill="currentColor"/></svg></span><span class="sgt">Appearance</span><span class="sgs" id="st-theme"></span><svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="sgb">
+            <div class="themes" id="themes"></div>
+          </div></details>
+          <details class="sg" data-sg="system"><summary><span class="sgi"><svg viewBox="0 0 16 16"><path d="M2 4h5M11.5 4H14M2 8h1.5M8 8h6M2 12h7M13 12h1"/><circle cx="9.2" cy="4" r="1.7"/><circle cx="5.7" cy="8" r="1.7"/><circle cx="11.2" cy="12" r="1.7"/></svg></span><span class="sgt">System</span><span class="sgs" id="st-system"></span><svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="sgb">
+            <div class="switch" data-set="startup" data-icon="win" data-label="Start with Windows" id="startuprow"></div>
+            <div class="row-set"><span>When the window closes</span><div class="seg" id="closeseg"><button data-v="quit">Quit</button><button data-v="background" id="traybtn">Tray</button></div><button class="q" type="button" data-help="h-bg" aria-label="About the tray" title="About the tray"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button></div>
+            <div class="switch" data-set="check_updates" data-icon="update" data-label="Check for updates on start"></div>
+            <div class="row-set"><span id="verlabel">ANY-PRESENCE</span><button class="btn sm ghost" id="chkupd">Check for updates</button></div>
+            <div class="row-set"><span>Connection</span><div class="seg" id="netseg"><button data-v="auto">Auto</button><button data-v="ipv4">IPv4</button><button data-v="ipv6">IPv6</button></div><button class="q" type="button" data-help="h-problems" aria-label="About the connection" title="About the connection"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button></div>
+            <div class="row-set"><span>Application ID</span><label class="field plain sf"><input id="appid" placeholder="Built-in" spellcheck="false" autocomplete="off"></label><button class="q" type="button" data-help="h-start" aria-label="About the Application ID" title="About the Application ID"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button></div>
+          </div></details>
+          <details class="sg" data-sg="search"><summary><span class="sgi"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg></span><span class="sgt">Search</span><span class="sgs" id="st-search"></span><svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="sgb">
             <div class="switch nsfw" data-set="nsfw" data-icon="nsfw" data-label="Allow NSFW results"></div>
-            <div id="sources"></div></div>
+            <div class="switch" data-set="keep_exe_icon" data-icon="win" data-label="Keep program icon"></div>
+            <div class="srcchips" id="sources"></div>
+          </div></details>
+          </div>
         </div>
       </section>
     </main>
@@ -697,6 +798,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <input type="file" id="bnfile" accept="image/*" hidden>
 </div></div>
 
+<!-- banner framing -->
+<div class="overlay" id="bnedit"><div class="modal" style="width:480px">
+  <div class="bnframe" id="bnframe"><img id="bnedimg" alt="" draggable="false"></div>
+  <div style="margin:16px 2px 4px"><input type="range" id="bnzoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></div>
+  <div class="row" style="margin-top:12px"><button class="icon-btn" id="bnreset" aria-label="Reset" title="Reset"><svg viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 109.5-3.8M12 1.5v3h-3"/></svg></button><span style="flex:1"></span>
+    <button class="btn ghost" id="bnedcancel">Cancel</button><button class="btn" id="bnedapply" style="margin-left:8px">Apply</button></div>
+</div></div>
+
 <!-- update -->
 <div class="overlay" id="updmodal"><div class="modal" style="width:420px">
   <div class="row" style="margin-bottom:10px"><h2 style="margin:0;flex:1" id="uptitle">Update available</h2><span class="chip" id="upchip" hidden></span></div>
@@ -713,13 +822,13 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const api = () => window.pywebview.api;
 
-const S = {buttons:[], btnAuto:false, selected:null, iconEdit:null, program:null, running:false, startedAt:null, cfg:{}};
+const S = {cleared:false, discordOn:false, dmatch:null, dkey:"", dstash:null, buttons:[], btnAuto:false, selected:null, iconEdit:null, keepIcon:null, program:null, running:false, startedAt:null, cfg:{}};
 
 /* ---------- the small label on the preview card ---------- */
 const CHIP_COLOR={steam:"#6aa7e0",gog:"#c9a5f0",vndb:"#8fd6b0",dlsite:"#f0b58c",wikipedia:"#c5cdd6",lutris:"#f0a35c",archive:"#e8d08a",appstore:"#9fa8ff",
   "saved app":"#b8a9f0",recent:"#9fb4d8","running program":"#7dd3fc",custom:"#e8d08a"};
 const CHIP_ICON={"saved app":'<svg viewBox="0 0 16 16"><path d="M4 2.5h8v11L8 10.5l-4 3z"/></svg>',
-  recent:'<svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>',
+  recent:'<svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg>',
   custom:'<svg viewBox="0 0 16 16"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>',
   none:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/></svg>',
   recommended:'<svg viewBox="0 0 16 16"><path d="M8 2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2 4.4 13l.7-4L2.2 6.3l4-.6z"/></svg>',
@@ -746,6 +855,7 @@ const ICONS={
   update:'<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 11-1.6-3.7M13 2.5v3h-3"/></svg>',
   note:'<svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg>',
   radar:'<svg viewBox="0 0 16 16"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/></svg>',
+  bell:'<svg viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 018 0v4l1 1.5H3zM6.5 14a1.7 1.7 0 003 0"/></svg>',
   win:'<svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="9" rx="1.5"/><path d="M6 14h4M8 11.5V14"/></svg>',
   power:'<svg viewBox="0 0 16 16"><path d="M8 2v6"/><path d="M4.6 4.2a5.5 5.5 0 106.8 0"/></svg>'
 };
@@ -760,19 +870,23 @@ const srcIcon = name => ICONS[srcKey(name)] ? `<span class="src">${iconHTML(srcK
 /* ---------- helpers ---------- */
 function status(text, kind=""){const el=$("#status");el.textContent=text||"";el.className="status "+kind}
 function programTitle(){return S.program ? (S.program.title || S.program.clean) : ""}
+function keeping(){ // the program's own icon stays when a store game is picked: this game's choice, else the setting
+  return !!(S.program && S.program.exe && (S.keepIcon==null ? S.cfg.keep_exe_icon : S.keepIcon));
+}
 function iconSource(){
   const v=$("#iconurl").value.trim();
   if(S.local && v===S.local.label) return S.local.data;
-  return v || (S.selected && S.selected.icon) || "";
+  return v || (keeping() ? "" : (S.selected && S.selected.icon)) || "";
 }
-function coverUrl(){const src=iconSource();return S.iconEdit && S.iconEdit.src===src ? S.iconEdit.url : src}
+function coverUrl(){ if(S.discordOn&&S.dmatch&&S.dmatch.icon) return S.dmatch.icon; const src=iconSource();return S.iconEdit && S.iconEdit.src===src ? S.iconEdit.url : src}
 function payload(){
   const src=iconSource();
-  return {title:$("#title").value.trim() || (S.selected&&S.selected.title) || programTitle(),
+  return {title:$("#title").value.trim() || (S.selected&&S.selected.title) || (S.cleared?"":programTitle()),
           icon:coverUrl() || null, extra:$("#extra").value.trim() || null,
           exe:(S.program && S.program.exe) || null, banner:(S.selected && S.selected.banner) || null, ref:(S.selected && S.selected.ref) || null, proc:(S.program && S.program.name) || null,
           launch:(!(S.program && S.program.exe) && S.selected && S.selected.launch) || null,
-          buttons:S.buttons.filter(b=>b.label.trim()&&/^https?:\/\//i.test(b.url.trim())).map(b=>({label:b.label.trim(),url:b.url.trim()}))};
+          discord:(S.discordOn&&S.dmatch&&S.dmatch.id)||null,
+          buttons:S.discordOn?[]:S.buttons.filter(b=>b.label.trim()&&/^https?:\/\//i.test(b.url.trim())).map(b=>({label:b.label.trim(),url:b.url.trim()}))};
 }
 function el(tag, cls, html){const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e}
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -780,28 +894,78 @@ const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&
 /* ---------- the preview card ---------- */
 function sourceKind(){
   if (S.selected) return S.selected.source;
-  if (S.program) return "Running program";
+  if (S.program && !S.cleared) return "Running program";
   return ($("#title").value.trim() || $("#iconurl").value.trim()) ? "Custom" : "";
 }
 const kept={}; // the icon sent with the last save, since a hosted icon no longer looks like the one in the editor
 function differs(e,kind,name){ // has the card changed since this entry was saved?
   const p=payload(), same=(x,y)=>(x||"")===(y||"");
   const icon=p.icon===e.icon||same(p.icon,kept[kind+name])||(!p.icon&&!e.icon);
-  return !(same(p.title,e.title)&&same(p.extra,e.extra)&&JSON.stringify(p.buttons)===JSON.stringify(e.buttons||[])&&icon);
+  return !(same(p.title,e.title)&&same(p.extra,e.extra)&&same(p.discord,e.discord)&&JSON.stringify(p.buttons)===JSON.stringify(e.buttons||[])&&icon);
 }
 function updateKeep(){
-  const name=(S.program&&S.program.name||"").toLowerCase(), has=!!name;
+  const name=(S.program&&S.program.name||"").toLowerCase(), has=!!name, titled=!!payload().title;
   const game=has&&(S.cfg.recent||[]).find(r=>(r.proc||r.key||"").toLowerCase()===name);
   const app=has&&(S.cfg.apps||[]).find(a=>(a.proc||"").toLowerCase()===name);
   const gUp=!!game&&differs(game,"g",name), aUp=!!app&&differs(app,"a",name);
-  const g=$("#addgame"), a=$("#saveapp");
-  g.classList.toggle("on",!!game&&!gUp); g.classList.toggle("dim",!has); g.querySelector("span").textContent=gUp?"Update My Game":game?"In My Games":"Add to My Games";
-  g.title=gUp?"Save your changes to this game in My Games":game?"Already in My Games":"Add this game to My Games without starting it";
-  a.classList.toggle("on",!!app&&!aUp); a.classList.toggle("dim",!has); a.querySelector("span").textContent=aUp?"Update saved app":app?"Saved":"Save app";
-  a.title=aUp?"Save your changes to this saved app":app?"Saved":"Save it to start by itself when the program opens";
+  const g=$("#addgame"), a=$("#saveapp"), why=!has?"Pick a program first: Running or Browse":!titled?"Pick a game or type a title first":"";
+  g.disabled=a.disabled=!!why;
+  g.classList.toggle("on",!!game&&!gUp); g.querySelector("span").textContent=gUp?"Update My Game":game?"In My Games":"Add to My Games";
+  g.title=why||(gUp?"Save your changes to this game in My Games":game?"Already in My Games":"Add this game to My Games without starting it");
+  a.classList.toggle("on",!!app&&!aUp); a.querySelector("span").textContent=aUp?"Update My app":app?"In My apps":"Save to My apps";
+  a.title=why||(aUp?"Save your changes to this app in My apps":app?"Already in My apps":"Save it in My apps, to start by itself when the program opens");
+  const k=$("#keepicon"); k.disabled=!(S.program&&S.program.exe); k.classList.toggle("on",keeping());
+  k.title=k.disabled?"Only for a program with a file: pick one with Running or Browse":"Show the program's own icon instead of the store's";
+  syncEnabled();
+}
+function syncEnabled(){ // every button is always there; it only works when it can
+  const p=payload(), has=!!S.program, titled=!!p.title;
+  $("#clear").disabled=!titled&&!$("#iconurl").value.trim()&&!$("#extra").value.trim()&&!S.selected&&!S.buttons.length;
+  $("#useprog").disabled=$("#clearprog").disabled=!has;
+  $("#useprog").title=has?"Fill the preview with this program again":"Pick a program first";
+  $("#clearprog").title=has?"Take the program off":"No program to remove";
+  const st=$("#start"); st.disabled=S.running||!titled; st.title=S.running?"Already on Discord. Press Update, or Stop first":!titled?"Pick a game or a program first":"";
+  $("#update").disabled=$("#stop").disabled=!S.running;
+  $("#update").title=S.running?"":"Start the presence first"; $("#stop").title=S.running?"":"Nothing is running";
+  $("#go").disabled=!$("#q").value.trim();
+  updateDiscord();
+}
+let lastRun=null;
+/* Discord's own game: when Discord lists the game, the presence can show as that game (its name, icon and page) */
+let dSeq=0;
+function resetDiscord(){ S.discordOn=false; S.dstash=null; S.dkey="" }
+function loadDiscord(id,name,icon){ if(id){ S.discordOn=true; S.dmatch={id,name,icon:icon||null}; S.dkey=name+"|"+(S.program&&S.program.name||"") } else resetDiscord() }
+function checkDiscord(){
+  const title=payload().title, proc=S.program&&S.program.name||"", key=title+"|"+proc;
+  if(key===S.dkey) return;
+  S.dkey=key; const my=++dSeq;
+  if(!S.discordOn){ S.dmatch=null; updateDiscord() }
+  if(!title){ if(S.discordOn&&S.dmatch&&S.dmatch.name!==title){ S.discordOn=false; S.dstash=null } updateDiscord(); return }
+  Promise.resolve(api().discord_match(title,proc)).then(m=>{
+    if(my!==dSeq) return;
+    if(m&&m.id) S.dmatch=m;
+    else if(!(S.discordOn&&S.dmatch&&S.dmatch.name===title)){ S.dmatch=null; S.discordOn=false; S.dstash=null }
+    updateDiscord();
+  }).catch(()=>{});
+}
+function updateDiscord(){
+  const b=$("#discordgame"), m=S.dmatch, on=S.discordOn&&!!m;
+  b.disabled=!m; b.classList.toggle("on",on);
+  b.title=!m?"Discord doesn't list this game":on?"Discord shows it as its own game: its name and icon, and its page when you click the name. Title, icon and links come from Discord.":"Show it as the game Discord already knows: its name and icon, and its page when you click the name";
+  $("#dgname").textContent=m&&!on?m.name:"";
+  const t=$("#title"); t.readOnly=on; $("#iconurl").disabled=on; $("#pickimg").disabled=on; $("#btnsbtn").disabled=on;
+  $("#btnsbtn").title=on?"Not used when Discord shows the game":"Add a link button under the presence";
+  $("#iconurl").title=on?"Discord supplies the icon":"";
+  if(on) $("#keepicon").disabled=true;
+}
+function toggleDiscord(){
+  if(!S.dmatch) return;
+  if(!S.discordOn){ S.dstash={title:$("#title").value,icon:$("#iconurl").value}; S.discordOn=true; $("#title").value=S.dmatch.name; $("#iconurl").value="" }
+  else { S.discordOn=false; const t=S.dstash; S.dstash=null; if(t){ $("#title").value=t.title; $("#iconurl").value=t.icon } }
+  S.dkey=""; renderCard(); flash();
 }
 function renderCard(){
-  updateKeep();
+  updateKeep(); checkDiscord();
   const kind = sourceKind(), key = kind.toLowerCase().split(" (")[0];
   setChip($("#chip"), kind || "Nothing selected", kind || "none");
 
@@ -815,16 +979,19 @@ function renderCard(){
       img.remove(); cover.prepend(letter());
     };
     cover.prepend(img);
-  } else if (S.program && S.program.icon){
+  } else if (S.program && S.program.icon && !S.cleared){
     const img=el("img","exe"); img.src=S.program.icon; cover.prepend(img);
   } else cover.prepend(letter());
-  crop.hidden = !iconSource();
-  $("#cbtns").innerHTML=payload().buttons.map(b=>`<span>${esc(b.label)}</span>`).join("");
+  crop.hidden = !iconSource() || S.discordOn;
+  const bt=payload().buttons;
+  $("#cbtns").innerHTML=bt.map(b=>`<span>${esc(b.label)}</span>`).join("");
+  $("#btnsbtn span").textContent=bt.length?"Edit":"Add link";
   renderElapsed();
 }
 function letter(){return el("span","letter",esc(($("#title").value.trim()||"?")[0].toUpperCase()))}
 function flash(){const c=$("#card");c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")}
 function renderElapsed(){
+  if(lastRun!==S.running){ lastRun=S.running; syncEnabled() }
   const e=$("#elapsed");
   if(!S.cfg.show_timer){e.textContent="";return}
   const s = S.running && S.startedAt ? Math.max(0, Math.floor(Date.now()/1000 - S.startedAt)) : 0;
@@ -865,25 +1032,27 @@ function resultRow(res){
 }
 const BTN_LABEL={Steam:"Get on Steam",GOG:"Get on GOG",VNDB:"View on VNDB",DLsite:"View on DLsite","DLsite (adult)":"View on DLsite","App Store":"Get on the App Store"};
 function select(res){
-  S.selected=res; S.iconEdit=null;
+  resetDiscord(); S.cleared=false; S.selected=res; S.iconEdit=null;
   if(!S.buttons.some(b=>b.label||b.url) || S.btnAuto){ // the result's own link is offered as a button, unless the person set theirs
     S.buttons=res.url?[{label:BTN_LABEL[res.source]||"View page",url:res.url}]:[]; S.btnAuto=true;
   }
-  $("#title").value=res.title; $("#iconurl").value=res.icon||""; $("#extra").value="";
+  $("#title").value=res.title; $("#iconurl").value=keeping()?"":(res.icon||""); $("#extra").value="";
   renderCard(); flash();
 }
-function clearSelection(){
-  S.selected=null; S.iconEdit=null; if(S.btnAuto){S.buttons=[];S.btnAuto=false}
-  $("#title").value=programTitle(); $("#iconurl").value=""; $("#extra").value="";
+function clearSelection(){ // empties the whole card; the program stays in its box, "Use as presence" brings it back
+  resetDiscord(); S.cleared=true; S.selected=null; S.iconEdit=null; S.buttons=[]; S.btnAuto=false;
+  $("#title").value=""; $("#iconurl").value=""; $("#extra").value="";
   $$(".res").forEach(r=>r.classList.remove("sel"));
   renderCard();
 }
 
 /* ---------- program ---------- */
 async function setProgram(p, autoSearch=false){
+  S.keepIcon=null; S.cleared=false;
   p.clean = await api().set_program(p.name);
   p.icon = p.exe ? (iconCache[p.exe] ?? (iconCache[p.exe] = await api().program_icon(p.exe))) : null;
   S.program=p; renderProgram();
+  if(keeping() && S.selected && $("#iconurl").value.trim()===(S.selected.icon||"")) $("#iconurl").value=""; // the setting is on: the program's icon wins here too
   if(!S.selected){ $("#title").value=programTitle(); $("#iconurl").value=""; $("#extra").value=""; flash() }
   const fill = !$("#q").value.trim();
   if(fill){ $("#q").value = programTitle(); $("#qclear").hidden=!$("#q").value }
@@ -892,7 +1061,7 @@ async function setProgram(p, autoSearch=false){
 }
 function renderProgram(){
   const p=S.program, pt=$("#pt"), pi=$("#pi");
-  $("#useprog").hidden = $("#clearprog").hidden = !p;
+  syncEnabled();
   if(!p){pt.className="pt none"; pt.textContent="No program"; pi.innerHTML=$("#pi").dataset.empty||pi.innerHTML; return}
   pt.className="pt"; pt.innerHTML = p.title ? `${esc(p.title)}<small>${esc(p.name)}</small>` : esc(p.name);
   pi.innerHTML = p.icon ? `<img src="${p.icon}">` : "";
@@ -904,7 +1073,7 @@ function clearProgram(){
   renderProgram(); renderCard();
 }
 function useProgram(){
-  S.selected=null; S.iconEdit=null; if(S.btnAuto){S.buttons=[];S.btnAuto=false}
+  resetDiscord(); S.cleared=false; S.selected=null; S.iconEdit=null; if(S.btnAuto){S.buttons=[];S.btnAuto=false}
   $("#title").value=programTitle(); $("#iconurl").value=""; $("#extra").value="";
   $$(".res").forEach(r=>r.classList.remove("sel"));
   renderCard(); flash();
@@ -982,6 +1151,15 @@ let editSeq=0; // bumped when the editor closes, so an apply still running is dr
 function closeEditor(){ editSeq++; $("#editor").classList.remove("on"); const b=$("#editapply"); b.disabled=false; b.textContent="Apply" }
 $("#editcancel").onclick=closeEditor;
 $("#crop").onclick=openEditor;
+$("#discordgame").onclick=toggleDiscord;
+$("#keepicon").onclick=()=>{
+  S.keepIcon=!keeping(); const sel=S.selected, box=$("#iconurl");
+  if(sel && sel.icon){ // switching it on drops the store's picture, off brings it back (an image of your own stays either way)
+    if(S.keepIcon){ if(box.value.trim()===sel.icon){ box.value=""; S.iconEdit=null } }
+    else if(!box.value.trim()) box.value=sel.icon;
+  }
+  renderCard(); flash();
+};
 
 async function applyEdit(){
   const btn=$("#editapply"), my=++editSeq; btn.disabled=true; btn.textContent="Applying…"; $("#editerr").hidden=true;
@@ -1033,7 +1211,7 @@ $("#imgfile").onchange=e=>{addImageFile(e.target.files[0]); e.target.value=""};
 
 /* the "On Discord" box follows a presence the app started by itself */
 async function showActive(d){
-  S.selected={title:d.title,icon:d.icon||"",thumb:d.icon,source:"Saved app",banner:d.banner||null,ref:d.ref||null}; S.iconEdit=null;
+  loadDiscord(d.discord,d.title,d.icon); S.cleared=false; S.selected={title:d.title,icon:d.icon||"",thumb:d.icon,source:"Saved app",banner:d.banner||null,ref:d.ref||null}; S.iconEdit=null;
   S.buttons=(d.buttons||[]).map(b=>({...b})); S.btnAuto=false;
   $$(".res").forEach(x=>x.classList.remove("sel"));
   $("#title").value=d.title||""; $("#iconurl").value=d.icon||""; $("#extra").value=d.extra||"";
@@ -1088,6 +1266,7 @@ async function playRecent(r,btn){
   if(btn) btn.disabled=true; const res=await api().play_recent(r.key,true); if(btn) btn.disabled=false;
   if(res.recent){ S.cfg.recent=res.recent; renderRecent() }
   $("#gamemodal").classList.remove("on");
+  if(res.launched){ status(`Launched “${res.title}”.`); return }
   if(res.waiting){ status(`Discord isn't open. “${res.title}” will show up when it opens.`); return }
   if(res.error){status(res.error,"err"); return}
   S.running=true; S.startedAt=res.started_at; showActive({...r,started_at:res.started_at}); status(`${res.title}: presence active`,"live");
@@ -1104,7 +1283,8 @@ async function refreshRecent(){ // the list may have changed in the background (
 function recentButton(r,cls){
   const run=r.launch && runKeys.has(r.key); // a game that is already running can't be launched again
   const b=el("button",cls,run?"Running":(r.launch?"Play":"Start")); b.disabled=run;
-  b.title=run?"Already running":(r.launch?"Launch it and show it on Discord":"Show it on Discord");
+  const saved=(S.cfg.apps||[]).some(a=>a.enabled!==false&&a.proc&&r.proc&&a.proc.toLowerCase()===r.proc.toLowerCase());
+  b.title=run?"Already running":(r.launch?(saved?"Launch it and show it on Discord":"Launch it"):"Show it on Discord");
   b.onclick=()=>playRecent(r,b); return b;
 }
 async function pollRunning(){
@@ -1120,36 +1300,140 @@ function playedText(r,short){
   const h=sec/3600, t=h<1?`${Math.floor(sec/60)} min`:`${h<10?h.toFixed(1).replace(/\.0$/,""):Math.round(h)} h`;
   return short?t:t+" played";
 }
+function fitBanner(img,v){ // puts a picture in its box so that {x,y} (fractions of the picture) is in the middle at this zoom; returns the view kept inside the picture
+  const c=img.parentElement, W=img.naturalWidth, H=img.naturalHeight, cw=c.clientWidth, ch=c.clientHeight;
+  if(!W||!H||!cw||!ch) return v;
+  const zoom=Math.min(4,Math.max(1,v.zoom||1)), k=Math.max(cw/W,ch/H)*zoom, iw=W*k, ih=H*k;
+  const x=Math.min(Math.max(v.x,cw/2/iw),1-cw/2/iw), y=Math.min(Math.max(v.y,ch/2/ih),1-ch/2/ih);
+  img.style.cssText=`position:absolute;max-width:none;width:${iw}px;height:${ih}px;left:${cw/2-x*iw}px;top:${ch/2-y*ih}px`;
+  return {x,y,zoom};
+}
+function afterRecentChange(key){
+  renderRecent();
+  if($("#gamemodal").classList.contains("on")){ const fresh=S.cfg.recent.find(x=>x.key===key); if(fresh) openGame(fresh); else $("#gamemodal").classList.remove("on") }
+}
+function startRename(r,trow,h3,pen){
+  const inp=el("input","hrename"); inp.value=r.title; inp.maxLength=100; inp.spellcheck=false; inp.setAttribute("aria-label","Title");
+  trow.replaceChildren(inp); inp.focus(); inp.select();
+  let done=false;
+  const finish=async save=>{
+    if(done) return; done=true; const t=inp.value.trim();
+    if(save && t && t!==r.title){
+      let res; try{ res=await api().rename_recent(r.key,t) }catch(e){ res={error:"Something went wrong. Try again."} }
+      if(res.error) status(res.error,"err"); else{ S.cfg.recent=res.recent; afterRecentChange(r.key); return }
+    }
+    if(trow.isConnected) trow.replaceChildren(h3,pen);
+  };
+  inp.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); finish(true) } else if(e.key==="Escape"){ e.stopPropagation(); finish(false) } };
+  inp.onblur=()=>finish(true);
+  inp.onclick=e=>e.stopPropagation();
+}
+let bned=null;
+function bnEditDraw(){ if(!bned) return; const img=$("#bnedimg"); if(!img.naturalWidth) return; const v=fitBanner(img,bned); bned.x=v.x; bned.y=v.y }
+function openBannerEdit(r){
+  const url=r.banner||steamBanner(r.launch); if(!url) return;
+  const v=r.banner_view||{};
+  bned={key:r.key,x:v.x??.5,y:v.y??.5,zoom:v.zoom??1};
+  const img=$("#bnedimg"); img.referrerPolicy="no-referrer"; img.onload=bnEditDraw; img.style.cssText="";
+  img.src=bnCache[url]||url; $("#bnzoom").value=bned.zoom; $("#bnedit").classList.add("on"); if(img.complete) bnEditDraw();
+}
+const bnEditClose=()=>{ bned=null; $("#bnedit").classList.remove("on") };
+{
+  const fr=$("#bnframe"); let drag=null;
+  fr.onpointerdown=e=>{ drag={x:e.clientX,y:e.clientY}; fr.setPointerCapture(e.pointerId) };
+  fr.onpointerup=()=>drag=null;
+  fr.onpointermove=e=>{
+    if(!drag||!bned) return; const img=$("#bnedimg"), dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag={x:e.clientX,y:e.clientY};
+    const k=Math.max(fr.clientWidth/img.naturalWidth,fr.clientHeight/img.naturalHeight)*bned.zoom;
+    bned.x-=dx/(img.naturalWidth*k); bned.y-=dy/(img.naturalHeight*k); bnEditDraw();
+  };
+  const setZ=z=>{ if(!bned) return; bned.zoom=Math.min(4,Math.max(1,z)); $("#bnzoom").value=bned.zoom; bnEditDraw() };
+  fr.onwheel=e=>{ e.preventDefault(); setZ(bned.zoom*(e.deltaY<0?1.1:1/1.1)) };
+  $("#bnzoom").oninput=e=>setZ(parseFloat(e.target.value));
+  $("#bnreset").onclick=()=>{ if(!bned) return; Object.assign(bned,{x:.5,y:.5,zoom:1}); $("#bnzoom").value=1; bnEditDraw() };
+  $("#bnedcancel").onclick=bnEditClose;
+  $("#bnedit").onmousedown=e=>{ if(e.target.id==="bnedit") bnEditClose() };
+  $("#bnedapply").onclick=async()=>{
+    if(!bned) return; const key=bned.key; let res;
+    try{ res=await api().set_banner_view(key,{x:bned.x,y:bned.y,zoom:bned.zoom}) }catch(e){ res={error:"Something went wrong. Try again."} }
+    if(res.error){ status(res.error,"err"); return }
+    S.cfg.recent=res.recent; bnEditClose(); afterRecentChange(key);
+  };
+}
 function buildHero(r,label){ // the big card: banner, icon, title, time, Play and the banner button
   const hero=el("div","hero"), bn=r.banner||steamBanner(r.launch), src=bn||r.icon;
-  if(src){const bg=el("img","hbg"+(bn?"":" blur")); bg.referrerPolicy="no-referrer"; bg.dataset.bn=bn||""; bg.src=(bn&&bnCache[bn])||src; bg.onerror=()=>bg.remove(); hero.append(bg)}
+  if(src){
+    const bg=el("img","hbg"+(bn?"":" blur")); bg.referrerPolicy="no-referrer"; bg.dataset.bn=bn||""; bg.src=(bn&&bnCache[bn])||src;
+    if(bn && r.banner_view){ // framed by the person: the picture sits in a box of its own, placed by fitBanner
+      const w=el("div","hbgw"); w.append(bg); hero.append(w);
+      bg.onload=()=>fitBanner(bg,r.banner_view); bg.onerror=()=>w.remove();
+      if(window.ResizeObserver) new ResizeObserver(()=>fitBanner(bg,r.banner_view)).observe(w);
+    } else { bg.onerror=()=>bg.remove(); hero.append(bg) }
+  }
   const hi=el("div","hi"); recentThumb(r,hi);
   const when=[ago(r.last),playedText(r)].filter(Boolean).join(" · ");
   const info=el("div","hinfo",`<div class="lbl2">${label}</div><h3 tabindex="0" role="button" title="Game info">${esc(r.title)}</h3><small>${when}</small>`);
   const h3=info.querySelector("h3"); h3.onclick=()=>openInfo(r); h3.onkeydown=e=>{ if(e.key==="Enter") openInfo(r) };
+  const trow=el("div","htitle"), pen=el("button","icon-btn pen",'<svg viewBox="0 0 16 16"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>');
+  pen.title="Rename"; pen.setAttribute("aria-label","Rename"); pen.onclick=()=>startRename(r,trow,h3,pen);
+  h3.replaceWith(trow); trow.append(h3,pen);
   const play=recentButton(r,"btn");
   const bnb=el("button","icon-btn bnbtn",'<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="7" r="1.2"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/></svg>');
   bnb.title="Change banner"; bnb.setAttribute("aria-label","Change banner"); bnb.onclick=()=>openBanner(r);
-  hero.append(hi,info,play,bnb); return hero;
+  hero.append(hi,info,play,bnb);
+  if(bn){
+    const adj=el("button","icon-btn bnbtn adjbtn",'<svg viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13M8 1.5L6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg>');
+    adj.title="Zoom and move the banner"; adj.setAttribute("aria-label","Zoom and move the banner"); adj.onclick=()=>openBannerEdit(r);
+    hero.append(adj);
+  }
+  return hero;
 }
 function openGame(r){ warmBanners([r]); $("#gamebody").innerHTML=""; $("#gamebody").append(buildHero(r,"Last played")); $("#gamemodal").classList.add("on") }
 $("#gamex").onclick=()=>$("#gamemodal").classList.remove("on");
 $("#gamemodal").onmousedown=e=>{ if(e.target.id==="gamemodal") $("#gamemodal").classList.remove("on") };
+const SORTS=[["recent","Recently played"],["played","Most played"],["name","Name A–Z"],["added","Date added"],["saved","Saved apps first"]];
+let gSort="recent", gView="grid";
+try{ const a=localStorage.getItem("ap_sort"); if(SORTS.some(x=>x[0]===a)) gSort=a; if(localStorage.getItem("ap_view")==="list") gView="list" }catch(e){}
+function sortGames(list){
+  const saved=r=>(S.cfg.apps||[]).some(a=>a.enabled!==false&&a.proc&&r.proc&&a.proc.toLowerCase()===r.proc.toLowerCase())?1:0;
+  const byLast=(a,b)=>(b.last||0)-(a.last||0);
+  const cmp={recent:byLast,played:(a,b)=>(b.played||0)-(a.played||0)||byLast(a,b),
+    name:(a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:"base"}),added:(a,b)=>(b.added||b.last||0)-(a.added||a.last||0),saved:(a,b)=>saved(b)-saved(a)||byLast(a,b)}[gSort];
+  return list.slice().sort(cmp);
+}
+function buildSortMenu(){
+  const m=$("#sortmenu"); m.innerHTML="";
+  SORTS.forEach(([k,label])=>{
+    const b=el("button",k===gSort?"on":"",`<span>${label}</span><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg>`);
+    b.setAttribute("role","option"); b.setAttribute("aria-selected",k===gSort);
+    b.onclick=()=>{ gSort=k; try{localStorage.setItem("ap_sort",k)}catch(e){} closeSort(); renderRecent() };
+    m.append(b);
+  });
+  $("#sortlabel").textContent=SORTS.find(x=>x[0]===gSort)[1];
+}
+function closeSort(){ $("#sortmenu").hidden=true; $("#sortbtn").setAttribute("aria-expanded","false") }
+$("#sortbtn").onclick=e=>{ e.stopPropagation(); const m=$("#sortmenu"), open=m.hidden; m.hidden=!open; $("#sortbtn").setAttribute("aria-expanded",open) };
+document.addEventListener("click",e=>{ if(!e.target.closest(".sortwrap")) closeSort() });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSort() });
+$$("#viewseg button").forEach(b=>b.onclick=()=>{ gView=b.dataset.v; try{localStorage.setItem("ap_view",gView)}catch(e){} renderRecent() });
 function renderRecent(){
-  updateKeep(); warmBanners();
+  updateKeep(); warmBanners(); buildSortMenu();
+  $$("#viewseg button").forEach(b=>b.classList.toggle("on",b.dataset.v===gView));
   const box=$("#recent"); box.innerHTML="";
   const all=S.cfg.recent||[], q=($("#rq").value||"").trim().toLowerCase();
+  $("#gtools").hidden=!all.length; $("#gcount").textContent=all.length?`${all.length} ${all.length===1?"game":"games"}`:"";
   const list=q?all.filter(r=>r.title.toLowerCase().includes(q)):all;
-  $("#rq").parentNode.hidden=!all.length;
-  if(!list.length){box.innerHTML='<div class="empty"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg></div>';return}
+  if(!list.length){box.innerHTML='<div class="empty"><svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg></div>';return}
   let rest=list;
-  if(!q){
-    const r=list[0]; rest=list.slice(1);
+  if(!q){ // the big card is always the game played last, whatever the sort is
+    const r=all.reduce((a,b)=>(b.last||0)>(a.last||0)?b:a,all[0]);
+    rest=all.filter(x=>x!==r);
     box.append(buildHero(r,"Continue"));
   }
+  rest=sortGames(rest);
   if(rest.length){
-    if(!q) box.append(el("div","lbl2","Earlier"));
-    const grid=el("div","rgrid");
+    if(!q) box.append(el("div","lbl2",gSort==="recent"?"Earlier":SORTS.find(x=>x[0]===gSort)[1]));
+    const grid=el("div","rgrid"+(gView==="list"?" list":""));
     rest.forEach(r=>{
       const t=el("div","rtile"); const ri=el("div","ri"); recentThumb(r,ri);
       const play=recentButton(r,"btn sm");
@@ -1483,6 +1767,7 @@ window.onBackend=(ev,data)=>{
   else if(ev==="pending_started"){S.running=true;S.startedAt=data.started_at;showActive(data);status(`Discord opened. ${data.title}: presence active`,"live")}
   else if(ev==="banner_ready"){setBanner(data.url,data.data)}
   else if(ev==="running"){runKeys=new Set(data); if($("#page-recent").classList.contains("on")) renderRecent()}
+  else if(ev==="detect_ignored"){S.cfg.detect_ignored=data; if($("#page-settings").classList.contains("on")) renderSettings()}
   else if(ev==="recent"){S.cfg.recent=data; updateKeep(); if($("#page-recent").classList.contains("on")) renderRecent()}
   else if(ev==="update_available"){ const seen=S.cfg.update_later===data.version; showUpdate(data,!seen); if(seen) status(`Version ${data.version} is available. See Settings.`) }
   else if(ev==="status"){status(data,"err")}
@@ -1492,16 +1777,16 @@ $("#start").onclick=start; $("#update").onclick=update; $("#stop").onclick=stop;
 
 /* ---------- my apps ---------- */
 async function saveApp(){
-  if(!S.program){status("Choose the running program first.","err");return}
+  if(!S.program){status("Pick a program first: Running or Browse.","err");return}
   const p=payload(); if(!p.title){status("Pick a result or a program first.","err");return}
-  const entry={proc:S.program.name,exe:S.program.exe||"",title:p.title,icon:p.icon,extra:p.extra,buttons:p.buttons,banner:p.banner,ref:p.ref};
+  const entry={proc:S.program.name,exe:S.program.exe||"",title:p.title,icon:p.icon,extra:p.extra,buttons:p.buttons,banner:p.banner,ref:p.ref,discord:p.discord};
   const base=iconSource(); if(!base.startsWith("data:") && S.iconEdit && S.iconEdit.src===base){entry.icon_src=base; entry.icon_crop=S.iconEdit.view}
   const r=await api().save_app(entry);
   if(r.error){status(r.error,"err");return}
   kept["a"+S.program.name.toLowerCase()]=p.icon; S.cfg.apps=r.apps; updateKeep(); status(`${r.verb} “${p.title}”.`);
 }
 async function addGame(){
-  if(!S.program){status("Choose the running program first.","err");return}
+  if(!S.program){status("Pick a program first: Running or Browse.","err");return}
   const p=payload(); if(!p.title){status("Pick a result or a program first.","err");return}
   const r=await api().add_recent(p);
   if(r.error){status(r.error,"err");return}
@@ -1531,6 +1816,7 @@ async function exeIcon(a,ai){
   if(iconCache[a.exe]){ai.textContent=""; const img=el("img","exe"); img.src=iconCache[a.exe]; ai.append(img)}
 }
 async function editApp(a){
+  loadDiscord(a.discord,a.title,a.icon); S.cleared=false;
   const src=a.icon_src||a.icon||"";
   S.selected={title:a.title,icon:src,thumb:a.icon,source:"Saved app",banner:a.banner||null,ref:a.ref||null};
   S.iconEdit=a.icon_src&&a.icon_crop ? {src:a.icon_src,url:a.icon,view:a.icon_crop} : null;
@@ -1540,8 +1826,9 @@ async function editApp(a){
   showTab("presence");
   $("#q").value=a.title; $("#qclear").hidden=false; // the search shows the saved name, not the program's file name
   await setProgram({name:a.proc,exe:a.exe||null,title:""});
+  S.keepIcon=a.exe ? !a.icon : null; // a saved app without a picture uses the program's icon
   $("#title").value=a.title; renderCard(); flash();
-  status(`Loaded “${a.title}”. Save app updates it.`);
+  status(`Loaded “${a.title}”.`);
 }
 $("#saveapp").onclick=saveApp; $("#addgame").onclick=addGame;
 
@@ -1595,11 +1882,18 @@ function paintCustom(colors){
   const v=deriveTheme(colors), st=document.documentElement.style;
   Object.keys(v).forEach(k=>{ st.setProperty(k,v[k]); customKeys.push(k) });
 }
+function pushLook(){ // the app draws its notification in these colours
+  try{
+    const cs=getComputedStyle(document.documentElement), v=n=>cs.getPropertyValue("--"+n).trim();
+    if(window.pywebview&&pywebview.api&&pywebview.api.set_look) pywebview.api.set_look({frame:v("frame"),input:v("input"),border:v("border"),text:v("text"),muted:v("muted"),accent:v("accent"),onaccent:v("on-accent"),lead:v("lead-on-bg")});
+  }catch(e){}
+}
 function applyTheme(id,colors){
   if(id==="custom"&&!(colors||S.cfg.custom_theme)) id="rose";
   else if(id!=="custom"&&!THEMES.some(t=>t.id===id)) id="rose";
   if(id==="custom") paintCustom(colors||customTheme().colors); else clearCustomVars();
-  document.documentElement.dataset.theme=id; S.cfg.theme=id;
+  document.documentElement.dataset.theme=id; S.cfg.theme=id; try{settingStatus()}catch(e){}
+  pushLook();
   $$("#themes .theme").forEach(b=>b.classList.toggle("on",b.dataset.id===id));
 }
 
@@ -1687,6 +1981,7 @@ function showTab(name){
   if(name==="music"){ M.picked=null; M.sig=""; musicPoll() }
   if(name==="apps") renderApps();
   if(name==="recent"){ renderRecent(); pollRunning(); refreshRecent() }
+  $("#helpback").hidden=true;
   $$(".rail-btn[data-tab]").forEach(t=>t.classList.toggle("on",t.dataset.tab===name));
   $$(".page").forEach(p=>p.classList.toggle("on",p.id==="page-"+name));
 }
@@ -1698,6 +1993,33 @@ $$("a[data-url]").forEach(a=>a.onclick=e=>{e.preventDefault(); api().open_link(a
     let n=0;accs.forEach(a=>{const hit=!q||a.textContent.toLowerCase().includes(q);a.hidden=!hit;if(q)a.open=hit;if(hit)n++});
     if(!q&&was){accs.forEach((a,i)=>a.open=was[i]);was=null}
     none.hidden=n>0}})();
+function settingStatus(){ // the short state shown on each section row
+  const set=(id,t,warn)=>{const e=$("#st-"+id); if(!e) return; e.textContent=t; e.classList.toggle("warn",!!warn)};
+  const c=S.cfg||{}, n=["show_timer","auto_stop","auto_detect","detect_games"].filter(k=>c[k]).length;
+  set("presence",`${n} of 4 on`);
+  set("spotify",c.desktop_spotify?"On":"Off");
+  set("ext",c.ext_on?"On":"Off");
+  set("images",c.imgbb_key?"Key set":"No key",!c.imgbb_key);
+  const id=document.documentElement.dataset.theme, th=THEMES.find(t=>t.id===id);
+  set("theme",th?th.name:(id==="custom"?customTheme().name:""));
+  set("system",S.update?"Update available":(c.version?"v"+c.version:""),!!S.update);
+  const src=Object.keys(c.source_labels||{}); set("search",src.length?`${src.filter(k=>c.sources&&c.sources[k]).length} of ${src.length} sources`:"");
+}
+function openHelp(id){ // the "?" icons: open Help on the matching section
+  showTab("help");
+  const hq=$("#hq"); if(hq.value){ hq.value=""; hq.oninput({target:hq}) }
+  const accs=$$("#page-help .acc"); accs.forEach(a=>a.open=a.id===id);
+  const t=$("#"+id); if(t){ t.scrollIntoView({block:"start"}); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash") }
+  $("#helpback").hidden=false;
+}
+function openSetting(key){ // the links in Help: back to the matching section of Settings
+  showTab("settings");
+  const d=$(`.sg[data-sg=${key}]`); if(d){ d.open=true; d.scrollIntoView({block:"nearest"}) }
+}
+$$(".sg").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open) setTimeout(()=>d.scrollIntoView({block:"nearest",behavior:"smooth"}),30) }));
+$$(".q[data-help]").forEach(b=>b.onclick=()=>{ const g=b.closest(".sg"); S.setFrom=g?g.dataset.sg:null; openHelp(b.dataset.help) });
+$$("a[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault(); openSetting(a.dataset.go)});
+$("#helpback").onclick=()=>openSetting(S.setFrom);
 function switchRow(row, icon, label){
   row.innerHTML=`<span class="lead">${iconHTML(icon)}</span><span class="lbl">${esc(label)}</span><span class="tg"></span>`;
 }
@@ -1712,15 +2034,15 @@ function renderSettings(){
   const box=$("#sources");
   if(!box.children.length){ // built once, so the icons don't reload every time something is toggled
     Object.entries(S.cfg.source_labels).forEach(([k,label])=>{
-      const row=el("div","switch"); row.dataset.key=k; switchRow(row,k,label);
-      row.onclick=()=>{S.cfg.sources[k]=!S.cfg.sources[k]; api().set_setting("source:"+k,S.cfg.sources[k]); renderSettings()};
-      box.append(row);
+      const b=el("button","srcchip",`${iconHTML(k)}<span>${esc(label)}</span>`); b.type="button"; b.dataset.key=k;
+      b.style.setProperty("--c",CHIP_COLOR[k]||"var(--muted)");
+      b.onclick=()=>{S.cfg.sources[k]=!S.cfg.sources[k]; api().set_setting("source:"+k,S.cfg.sources[k]); renderSettings()};
+      box.append(b);
     });
   }
-  box.querySelectorAll(".switch").forEach(row=>{
-    const on=!!S.cfg.sources[row.dataset.key];
-    row.querySelector(".tg").classList.toggle("on",on); row.querySelector(".lead").classList.toggle("on",on);
-  });
+  box.querySelectorAll(".srcchip").forEach(b=>{ const on=!!S.cfg.sources[b.dataset.key]; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on) });
+  const ign=(S.cfg.detect_ignored||[]).length;
+  $("#ignlabel").textContent=ign?`${ign} ignored program${ign>1?"s":""}`:"No ignored programs"; $("#clrign").disabled=!ign;
   $("#startuprow").hidden=!S.cfg.startup_available;
   $$("#closeseg button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.cfg.close_action));
   $("#traybtn").disabled=!S.cfg.tray_available;
@@ -1728,12 +2050,14 @@ function renderSettings(){
   if(document.activeElement!==$("#imgbbkey")) $("#imgbbkey").value=S.cfg.imgbb_key||"";
   if(document.activeElement!==$("#spid")) $("#spid").value=S.cfg.spotify_id||"";
   if(document.activeElement!==$("#spsecret")) $("#spsecret").value=S.cfg.spotify_secret||"";
+  settingStatus();
 }
 $$(".switch[data-set]").forEach(s=>s.onclick=async()=>{
   const k=s.dataset.set; S.cfg[k]=!S.cfg[k]; renderSettings(); renderElapsed();
   const r=await api().set_setting(k,S.cfg[k]);
   if(r && r.error){S.cfg[k]=!S.cfg[k]; renderSettings(); status(r.error,"err")}
 });
+$("#clrign").onclick=async()=>{ S.cfg.detect_ignored=await api().clear_detect_ignored(); renderSettings() };
 $$("#netseg button").forEach(b=>b.onclick=()=>{S.cfg.network=b.dataset.v; api().set_setting("network",b.dataset.v); renderSettings()});
 $$("#closeseg button").forEach(b=>b.onclick=()=>{S.cfg.close_action=b.dataset.v; api().set_setting("close_action",b.dataset.v); renderSettings()});
 let keyTimer; $("#imgbbkey").oninput=e=>{clearTimeout(keyTimer); keyTimer=setTimeout(()=>{S.cfg.imgbb_key=e.target.value.trim(); api().set_setting("imgbb_key",S.cfg.imgbb_key); renderSettings()},300)};
@@ -1818,17 +2142,20 @@ $("#mlyrics").onclick=e=>{const r=e.target.closest(".res[data-id]"); if(!r) retu
 const musicSearch=()=>{const q=$("#mq").value.trim(); if(q){M.lsig=""; musicPoll({search:q})}};
 $("#mgo").onclick=musicSearch; $("#mq").addEventListener("keydown",e=>{if(e.key==="Enter") musicSearch()});
 
+/* icon-only buttons get a tooltip from their label */
+const tipFill=n=>{ if(n.matches&&n.matches("[aria-label]:not([title])")) n.title=n.getAttribute("aria-label"); n.querySelectorAll&&n.querySelectorAll("[aria-label]:not([title])").forEach(e=>e.title=e.getAttribute("aria-label")) };
+tipFill(document.body); new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) tipFill(n) }))).observe(document.body,{childList:true,subtree:true});
 /* ---------- wiring ---------- */
 $("#qclear").onclick=()=>{$("#q").value=""; $("#q").dispatchEvent(new Event("input")); $("#q").focus()};
 $("#q").addEventListener("input",()=>{
-  $("#qclear").hidden=!$("#q").value;
+  $("#qclear").hidden=!$("#q").value; syncEnabled();
   if($("#q").value.trim()) return;
   searchSeq++; $("#results").innerHTML=EMPTY; status("");
 });
 $("#go").onclick=search; $("#q").onkeydown=e=>{if(e.key==="Enter") search()};
 $("#clear").onclick=clearSelection;
-$("#extra").addEventListener("input",()=>updateKeep());
-let cardTimer; ["#title","#iconurl"].forEach(s=>$(s).oninput=()=>{clearTimeout(cardTimer); cardTimer=setTimeout(renderCard,350)});
+$("#extra").addEventListener("input",()=>{S.cleared=false; updateKeep()});
+let cardTimer; ["#title","#iconurl"].forEach(s=>$(s).oninput=()=>{S.cleared=false; syncEnabled(); clearTimeout(cardTimer); cardTimer=setTimeout(renderCard,350)});
 $("#min").onclick=()=>api().minimize(); $("#close").onclick=()=>api().close();
 document.addEventListener("keydown",e=>{ if(infoMedia.length>1&&$("#infomodal").classList.contains("on")&&$("#strip")&&$("#strip").closest(".info-pane.on")&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!e.target.closest(".vp")){ stepMedia(e.key==="ArrowRight"?1:-1) }
   else if((e.key==="f"||e.key==="F")&&$("#infomodal").classList.contains("on")&&$("#mv")&&$("#mv").querySelector(".pic")&&!e.target.closest("input,textarea")){ toggleMvFs() }
