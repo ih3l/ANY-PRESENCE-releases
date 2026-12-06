@@ -7,6 +7,10 @@ if errorlevel 1 goto :fail
 python -m PyInstaller --noconfirm --onefile --noconsole ^
   --name ANY-PRESENCE ^
   --hidden-import pystray._win32 ^
+  --hidden-import icoextract ^
+  --hidden-import numpy ^
+  --hidden-import pyaudiowpatch ^
+  --collect-all pyaudiowpatch ^
   --collect-submodules winrt ^
   --icon icon.ico ^
   --add-data "index.html;." ^

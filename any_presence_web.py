@@ -1,10 +1,12 @@
 import base64
+import gc
 from collections import deque
 import hashlib
 import html as htmllib
 import inspect
 import io
 import json
+import math
 import os
 import re
 import random
@@ -23,10 +25,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageOps, ImageStat
 from pypresence import Presence
 from pypresence.types import ActivityType, StatusDisplayType
 
-try:
-    from icoextract import IconExtractor  # reads the icon out of an .exe
-except ImportError:
-    IconExtractor = None
+IconExtractor = None
+_ICON_IMPORT_TRIED = False
+_ICON_IMPORT_LOCK = threading.Lock()
 
 try:
     import pystray  # system tray icon
@@ -52,7 +53,7 @@ def apply_network(mode):
 
 APP_NAME = "ANY-PRESENCE"
 WINDOW_SIZE = (960, 630)  # the window has one fixed size
-APP_VERSION = "1.5.0" # app version @_@
+APP_VERSION = "1.5.1" # app version @_@
 DEFAULT_APP_ID = "1557320467474292756"  # used unless the person adds their own in Settings
 UPDATE_REPO = "ih3l/ANY-PRESENCE-releases"  # public repo used to check for the updates
 UPDATE_ASSET = "ANY-PRESENCE.exe"
@@ -197,10 +198,12 @@ def default_config():
         "ext_on": False,  # lets the browser extension talk to the app (a local server)
         "ext": None,  # the extension's settings (see clean_ext)
         "spotify_id": "", "spotify_secret": "",  # optional: a free Spotify developer app, for the exact cover of a song at once
+        "music_glow": False,  # the border of the lyrics glows with the music (the PC's sound is analysed while the Music tab is open)
         "desktop_spotify": False,  # also read the Spotify desktop app (from Windows' media controls)
         "lyric_pick": {},  # song -> the id of the LRCLIB lyrics chosen for it in the extension (-1: none)
         "keep_exe_icon": False,  # picking a store game keeps the program's own icon (the title, banner and links still come from the store)
-        "detect_games": True,  # a notification offers to add a game found running to My Games
+        "detect_games": False,  # a notification offers to add a game found running to My Games (off until the person turns it on)
+        "detect_default_off": True,  # set once the one-time switch-off of that notification has been applied
         "detect_ignored": [],  # programs the person chose "Never for this program" for (lower case names)
         "detect_no": {},  # program path -> when it was found not to be a game, so it isn't looked up again for a while
         "toast_look": None,  # the colors of the theme in use, for the notification (see clean_look)
@@ -224,6 +227,7 @@ def clean_custom_theme(ct):
 def load_config():
     cfg = default_config()
     cfg["sources"] = {k: k not in DEFAULT_OFF for k in SOURCES}
+    migrated = False
     for path in (CONFIG_PATH, OLD_CONFIG_PATH):
         if not path.exists():
             continue
@@ -252,6 +256,10 @@ def load_config():
         if isinstance(data.get("playtime"), dict):
             cfg["playtime"] = {k.lower(): float(v) for k, v in data["playtime"].items()
                                if isinstance(k, str) and isinstance(v, (int, float)) and v > 0}
+        for r in cfg["recent"] + [a for a in data.get("apps", []) if isinstance(a, dict)]:  # saved by file name only: now by full path, so two Game.exe don't mix
+            proc, exe = str(r.get("proc") or ""), str(r.get("exe") or "")
+            if proc and proc == prog_name(proc) and prog_id(proc, exe) != proc and prog_name(exe).lower() == proc.lower():
+                r["proc"] = exe
         for r in cfg["recent"]:  # games from before the playtime list existed
             if not isinstance(r.get("added"), (int, float)) or r["added"] <= 0:  # games from before "added" was stored: last played is the best guess
                 r["added"] = int(r.get("last") or 0) or int(time.time())
@@ -280,6 +288,11 @@ def load_config():
             cfg["keep_exe_icon"] = data["keep_exe_icon"]
         if isinstance(data.get("detect_games"), bool):
             cfg["detect_games"] = data["detect_games"]
+        if isinstance(data.get("music_glow"), bool):
+            cfg["music_glow"] = data["music_glow"]
+        if data.get("detect_default_off") is not True:  # first start after the update that made the notification opt-in: switch it off once
+            cfg["detect_games"] = False
+            migrated = True
         if isinstance(data.get("detect_ignored"), list):
             cfg["detect_ignored"] = [str(n).lower()[:120] for n in data["detect_ignored"] if isinstance(n, str) and n][-200:]
         if isinstance(data.get("detect_no"), dict):
@@ -291,6 +304,8 @@ def load_config():
                                  if isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool)}
         break
     cfg["ext"] = clean_ext(cfg.get("ext"))
+    if migrated:
+        save_config(cfg)  # remember it was done, so turning the notification back on sticks
     return cfg
 
 
@@ -602,10 +617,39 @@ def _dlsite_urls(title, nsfw):
     return dlsite_banner_options(re.sub(r"\.\w+$", ".jpg", plain))
 
 
-def banner_sources(title, launch, nsfw):
-    """What to look up for a game's banners: (label, function) pairs, one per store."""
-    return [("Steam", lambda: _steam_urls(title, launch)), ("GOG", lambda: _gog_urls(title, nsfw)),
-            ("DLsite", lambda: _dlsite_urls(title, nsfw))]
+REF_LABELS = {"steam": "Steam", "gog": "GOG", "dlsite": "DLsite", "vndb": "VNDB", "appstore": "App Store"}
+
+
+def _ref_urls(ref, nsfw, title):
+    """The pictures of the very store page a game was picked from (found by its id, so no title guess is involved)."""
+    if ref["s"] == "steam":
+        return steam_banner_options(ref["id"])
+    info = INFO_LOADERS[ref["s"]](ref, nsfw, title)
+    if info.get("hidden") and not nsfw:  # adult pictures stay hidden while NSFW is off
+        return []
+    urls = [m.get("url") for m in info.get("media") or [] if m.get("type") == "image"]
+    cover = info.get("cover")
+    if ref["s"] == "dlsite" and cover:
+        urls = dlsite_banner_options(re.sub(r"\.\w+$", ".jpg", re.sub(r"_\d+x\d+(?=\.\w+$)", "", cover).replace("/resize/", "/modpub/"))) + urls
+    elif cover:
+        urls = [cover] + urls
+    seen, out = set(), []
+    for u in urls:
+        if u and u not in seen:
+            seen.add(u)
+            out.append(u)
+    return out[:12]
+
+
+def banner_sources(title, launch, nsfw, ref=None):
+    """What to look up for a game's banners: (label, function) pairs, one per store.
+    A game that came from a store page starts with that page's own pictures; the title search covers the other stores."""
+    jobs = {"steam": ("Steam", lambda: _steam_urls(title, launch)), "gog": ("GOG", lambda: _gog_urls(title, nsfw)),
+            "dlsite": ("DLsite", lambda: _dlsite_urls(title, nsfw))}
+    if ref and ref.get("s") in INFO_LOADERS:
+        jobs.pop(ref["s"], None)
+        return [(REF_LABELS.get(ref["s"], "Store"), lambda: _ref_urls(ref, nsfw, title))] + list(jobs.values())
+    return list(jobs.values())
 
 
 def search_steam(term, nsfw):
@@ -1255,6 +1299,20 @@ def parse_release_notes(body):
     return priority, why, "\n".join(lines).strip()
 
 
+def prog_id(name, exe):
+    """What tells two programs apart: the full path of the .exe when it's known, else just its name
+    (several games can all be called Game.exe)."""
+    exe = str(exe or "").strip()
+    if exe and (re.match(r"^[A-Za-z]:[\\/]", exe) or exe.startswith("\\\\")):
+        return exe
+    return str(name or "").strip()
+
+
+def prog_name(proc):
+    """The file name of a program id (its path, or already just a name)."""
+    return re.split(r"[\\/]", str(proc or ""))[-1]
+
+
 def clean_name(stem: str) -> str:
     s = re.sub(r"[-_.]+", " ", stem)
     s = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", s)
@@ -1329,7 +1387,20 @@ def list_programs(show_all=False):
 
 def extract_icon(exe_path, size=40):
     """The program's own icon as a PIL image, or None if it can't be read."""
-    if IconExtractor is None or not exe_path:
+    global IconExtractor, _ICON_IMPORT_TRIED
+    if not exe_path:
+        return None
+    if not _ICON_IMPORT_TRIED:
+        with _ICON_IMPORT_LOCK:
+            if not _ICON_IMPORT_TRIED:
+                try:
+                    import importlib
+                    IconExtractor = importlib.import_module("icoextract").IconExtractor
+                except Exception:
+                    IconExtractor = None
+                finally:
+                    _ICON_IMPORT_TRIED = True
+    if IconExtractor is None:
         return None
     try:
         data = IconExtractor(exe_path).get_icon()
@@ -1558,26 +1629,80 @@ def make_app_icon(size=64):
         return img
 
 
-def trim_memory():
-    """Hand idle memory back to Windows (this process and the web view's helper processes)."""
+
+def trim_memory(include_self=True, include_children=True):
+    """Make selected Windows process pages pageable; this reduces resident RAM, not committed memory."""
     if os.name != "nt":
-        return
+        return False
     try:
         import ctypes
+        from ctypes import wintypes
 
-        k32, psapi = ctypes.WinDLL("kernel32"), ctypes.WinDLL("psapi")
-        k32.OpenProcess.restype = ctypes.c_void_p
-        k32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
-        psapi.EmptyWorkingSet.argtypes = [ctypes.c_void_p]
-        k32.CloseHandle.argtypes = [ctypes.c_void_p]
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        psapi.EmptyWorkingSet.argtypes = (wintypes.HANDLE,)
+        psapi.EmptyWorkingSet.restype = wintypes.BOOL
+
         me = psutil.Process()
-        for proc in [me] + me.children(recursive=True):
-            handle = k32.OpenProcess(0x0100 | 0x0400, False, proc.pid)  # SET_QUOTA | QUERY_INFORMATION
-            if handle:
-                psapi.EmptyWorkingSet(handle)
-                k32.CloseHandle(handle)
+        processes = me.children(recursive=True) if include_children else []
+        if include_self:
+            processes.insert(0, me)
+        trimmed = False
+        for proc in processes:
+            try:
+                handle = kernel32.OpenProcess(0x0100 | 0x0400, False, proc.pid)  # SET_QUOTA | QUERY_INFORMATION
+                if handle:
+                    try:
+                        trimmed = bool(psapi.EmptyWorkingSet(handle)) or trimmed
+                    finally:
+                        kernel32.CloseHandle(handle)
+            except (psutil.Error, OSError):
+                continue
+        return trimmed
     except Exception:
-        pass
+        return False
+
+
+def process_tree_rss():
+    """Approximate resident size of this app and its WebView2 children."""
+    try:
+        me = psutil.Process()
+        total = me.memory_info().rss
+        for child in me.children(recursive=True):
+            try:
+                total += child.memory_info().rss
+            except (psutil.Error, OSError):
+                pass
+        return total
+    except (psutil.Error, OSError):
+        return 0
+
+
+def process_self_rss():
+    """Resident RAM for the Python process alone (not its WebView2 children)."""
+    try:
+        return psutil.Process().memory_info().rss
+    except psutil.Error:
+        return 0
+
+
+def trim_webview_memory(min_rss=24 * 1024 * 1024):
+    """Trim only WebView2 children that have grown beyond a useful resident threshold."""
+    try:
+        me = psutil.Process()
+        for child in me.children(recursive=True):
+            try:
+                if child.is_running() and child.memory_info().rss >= min_rss:
+                    return trim_memory(include_self=False)
+            except (psutil.Error, OSError):
+                continue
+    except (psutil.Error, OSError):
+        return False
+    return False
 
 
 UPDATER_HTML = """<!doctype html><meta charset=utf-8><style>
@@ -2145,7 +2270,10 @@ def fetch_lyrics(title, artist, duration):
 
 
 class Lyrics:
-    """Looks lyrics up in the background and remembers them, so a song is only searched once."""
+    """Looks lyrics up in the background and keeps a bounded cache of recently played songs."""
+
+    MAX_SONGS = 32
+    MAX_PARSED = 32
 
     def __init__(self, fetch=lyric_options):
         self._fetch = fetch
@@ -2164,6 +2292,7 @@ class Lyrics:
             have = self._cache.get(key)
             if have is None:
                 return
+            self._cache.pop(key, None)
             ids = {o["id"] for o in extra}
             self._cache[key] = (extra + [o for o in have if o["id"] not in ids])[:24]
 
@@ -2189,11 +2318,21 @@ class Lyrics:
         with self._lock:
             if e and key in self._cache:
                 self._cache[key] = [e] + self._cache[key]
-            elif temporary_failure:
+            elif temporary_failure and key in self._cache:
                 self._retry_id_after[(key, pick)] = time.monotonic() + 60.0
-            else:
+            elif key in self._cache:
                 self._missing.add((key, pick))
             self._asking.discard((key, pick))
+
+    def synced(self, key, lid):
+        """The timed lines [(seconds, words)] of lyrics already found for a song ([] when unknown)."""
+        with self._lock:
+            have = self._cache.get(key)
+            if have is not None:
+                self._cache.pop(key, None)
+                self._cache[key] = have
+            o = next((o for o in have or [] if o["id"] == lid), None)
+        return lrc_lines(o["synced"]) if o else []
 
     def options(self, key, title, artist, duration):
         """The options if known; None while they are still being looked for (which starts it)."""
@@ -2201,9 +2340,15 @@ class Lyrics:
             if key in self._cache:
                 expires = self._cache_expiry.get(key, 0.0)
                 if not expires or time.monotonic() < expires:
-                    return self._cache[key]
+                    cached = self._cache.pop(key)
+                    self._cache[key] = cached  # recently used songs stay at the warm end of the cache
+                    return cached
                 self._cache.pop(key, None)
                 self._cache_expiry.pop(key, None)
+                for chunk_key in [ck for ck in self._chunks if ck[0] == key]:
+                    self._chunks.pop(chunk_key, None)
+                self._missing = {entry for entry in self._missing if entry[0] != key}
+                self._retry_id_after = {entry: at for entry, at in self._retry_id_after.items() if entry[0] != key}
             if key in self._busy or len(self._busy) >= 2:
                 return None
             self._busy.add(key)
@@ -2222,10 +2367,13 @@ class Lyrics:
             return []
         with self._lock:
             ck = (key, chosen["id"])
-            if ck not in self._chunks:
-                if len(self._chunks) > 60:
-                    self._chunks.pop(next(iter(self._chunks)))
-                self._chunks[ck] = lyric_chunks(lrc_lines(chosen["synced"]))
+            if ck in self._chunks:
+                cached = self._chunks.pop(ck)
+                self._chunks[ck] = cached
+                return cached
+            self._chunks[ck] = lyric_chunks(lrc_lines(chosen["synced"]))
+            while len(self._chunks) > self.MAX_PARSED:
+                self._chunks.pop(next(iter(self._chunks)), None)
             return self._chunks[ck]
 
     def _run(self, key, title, artist, duration):
@@ -2239,10 +2387,17 @@ class Lyrics:
         opts = opts if isinstance(opts, list) else []
         ttl = 60.0 if transient else (1800.0 if not opts else 0.0)
         with self._lock:
-            if len(self._cache) >= 60 and key not in self._cache:
-                oldest = next(iter(self._cache))
+            if key not in self._cache and len(self._cache) >= self.MAX_SONGS:
+                # A pending lookup must not evict itself; the active track is naturally kept
+                # recent because MusicPresence asks for its options on every lyric tick.
+                oldest = next((k for k in self._cache if k not in self._busy), next(iter(self._cache)))
                 self._cache.pop(oldest, None)
                 self._cache_expiry.pop(oldest, None)
+                for chunk_key in [ck for ck in self._chunks if ck[0] == oldest]:
+                    self._chunks.pop(chunk_key, None)
+                self._missing = {entry for entry in self._missing if entry[0] != oldest}
+                self._retry_id_after = {entry: at for entry, at in self._retry_id_after.items() if entry[0] != oldest}
+            self._cache.pop(key, None)
             self._cache[key] = opts
             self._cache_expiry[key] = time.monotonic() + ttl if ttl else 0.0
             self._busy.discard(key)
@@ -2259,7 +2414,9 @@ class MusicPresence:
     RATE_MAX = 5  # Discord clients may update game status 5 times per 20 seconds
     RATE_GUARD = 0.25  # small margin for scheduling/IPC timing at the edge of the window
     SEEK_RESET_THRESHOLD = 1.25  # position jitter is tolerated, but small user seeks must resync lyrics
-    TICK_INTERVAL = 0.2
+    TICK_INTERVAL = 0.2  # retain 5 Hz timing while synchronized lyrics are actively playing
+    ACTIVE_IDLE_INTERVAL = 0.8  # no lyric line needs sub-second updates
+    IDLE_INTERVAL = 1.5  # no presence is active; incoming reports wake the scheduler immediately
     STALE = 75  # the extension reports every few seconds; silence for this long means the page or browser is gone
     PAUSE_CLEAR = 300
     LEAD = 1.0  # seconds: Discord shows an update a moment late, so lyrics are sent a little early
@@ -2278,6 +2435,8 @@ class MusicPresence:
         self._seen = 0.0
         self._now = None  # what is playing, for the app's Music tab (even when nothing is shown on Discord)
         self._remote_at = {}  # site -> when the extension last reported it (the desktop app steps aside for it)
+        self._cmds = deque(maxlen=5)  # track controls waiting for the extension to pick them up
+        self._cmd_poll_at = 0.0  # when the extension last asked for them
         self._paused_since = None
         self._backoff = 0.0
         self._last_err = ""
@@ -2285,6 +2444,7 @@ class MusicPresence:
         self._track = None  # what lyrics need: the committed song and where it started playing
         self.lyrics = Lyrics()
         self._stop = threading.Event()
+        self._wake = threading.Event()
         threading.Thread(target=self._loop, daemon=True).start()
 
     # -- what the extension reports
@@ -2308,10 +2468,11 @@ class MusicPresence:
                 p0 = float(p0) if isinstance(p0, (int, float)) and 0 <= p0 < 86400 else None
                 d0 = float(d0) if isinstance(d0, (int, float)) and 0 < d0 < 86400 else None
                 img0 = data.get("image")
-                self._now = {"site": data["site"], "title": clip_text(str(data["title"])), "artist": clip_text(str(data.get("artist") or "")),
+                self._now = {"site": data["site"], "local": bool(local), "title": clip_text(str(data["title"])), "artist": clip_text(str(data.get("artist") or "")),
                              "image": spotify_hires(img0) if host_matches(img0, site["images"]) else None, "playing": bool(data.get("playing")),
                              "start": (now - p0) if data.get("playing") and p0 is not None else None, "duration": d0, "at": now}
             if not cfg["enabled"] or not sc["on"] or not data.get("title") or (self.api._running and not cfg["with_game"]):
+                self._wake.set()
                 self._want = None
                 self._pending = None
                 self._pending_since = 0.0
@@ -2371,6 +2532,7 @@ class MusicPresence:
                 if (self._want[0] == key and playing and start is not None and self._start_ts is not None
                         and abs(start - self._start_ts) <= self.SEEK_RESET_THRESHOLD):
                     return  # normal heartbeat; larger start-time shifts are treated as seeks and resync lyrics
+                self._wake.set()  # pause, seek, or metadata change: process without waiting for the next idle tick
                 self._start_ts = start if playing else None
                 self._track = track
                 self._want = (key, kw, data["site"], sc["kind"])
@@ -2389,6 +2551,7 @@ class MusicPresence:
                 self._pending = candidate
                 self._pending_since = mono
                 self._pending_debounce = self.LOCAL_TRACK_DEBOUNCE if local else self.TRACK_DEBOUNCE
+            self._wake.set()  # a new/updated candidate needs the debounce scheduler now
 
             # Start LRCLIB in parallel with the track debounce. When the lookup is quick enough,
             # the very first Discord update already contains the current lyric line.
@@ -2402,8 +2565,41 @@ class MusicPresence:
             n = self._now
             return dict(n) if n and time.time() - n["at"] <= self.STALE else None
 
+    # -- track controls: the desktop app is pressed through Windows, a web page through the extension
+    CMD_POLL_FRESH = 8.0  # the extension asks every half second while a page plays: silence means it can't be reached
+    CMD_TTL = 8.0
+
+    def can_control(self):
+        n = self.now()
+        if not n:
+            return False
+        if n.get("local"):
+            sp = self.api._spotify
+            return bool(sp and sp.can_control())
+        return time.time() - self._cmd_poll_at < self.CMD_POLL_FRESH
+
+    def control(self, cmd):
+        if cmd not in ("prev", "play", "next") or not self.can_control():
+            return False
+        n = self.now()
+        if n.get("local"):
+            return self.api._spotify.control(cmd)
+        with self._lock:
+            self._cmds.append({"site": n["site"], "do": cmd, "at": time.time()})
+        return True
+
+    def take_commands(self):
+        """What the extension should press now (and note that it is there to be asked)."""
+        now = time.time()
+        with self._lock:
+            self._cmd_poll_at = now
+            out = [{"site": c["site"], "do": c["do"]} for c in self._cmds if now - c["at"] <= self.CMD_TTL]
+            self._cmds.clear()
+        return out
+
     def clear(self):
         with self._lock:
+            self._wake.set()
             self._now = None
             self._want = None
             self._pending = None
@@ -2417,6 +2613,7 @@ class MusicPresence:
     def clear_site(self, site):
         """Take down what is shown for one site (it was switched off: the extension stops reporting it)."""
         with self._lock:
+            self._wake.set()
             if self._now and self._now["site"] == site:
                 self._now = None
             if (self._want and self._want[2] == site) or (self._pending and self._pending[2] == site):
@@ -2424,6 +2621,7 @@ class MusicPresence:
 
     def shutdown(self):
         self._stop.set()
+        self._wake.set()
         with self._lock:
             self._want = None
             self._pending = None
@@ -2434,11 +2632,34 @@ class MusicPresence:
     def showing(self):
         return self._sent is not None
 
-    def lyric_view(self, data):
-        """The lyrics found for the song that is playing, for the extension to choose from. A choice sent in `pick`
-        (an id, or -1 for no lyrics, or None to go back to the automatic one) is remembered for that song."""
+    def _view_track(self, always=False):
+        """The song the lyrics are looked up for: the one shown (or about to be shown) on Discord. With `always` (the app's
+        own Music tab) it is whatever is playing, even when Lyrics or Show on Discord is off."""
         with self._lock:
             t = self._pending[4] if self._pending else self._track  # a song still waiting to be shown counts already
+            n = self._now
+            n = n if n and time.time() - n["at"] <= self.STALE else None
+        if not always:
+            return t
+        if t:
+            return {**t, "mode": True}
+        if n:
+            return {"title": n["title"], "artist": n["artist"], "dur": n["duration"], "mode": True, "site": n["site"],
+                    "song": f"{n['site']}|{n['title'].lower()}|{n['artist'].lower()}"[:300]}
+        return None
+
+    def lyric_lines(self, lid):
+        """The timed lines [[seconds, words], ...] of the lyrics `lid` found for the song that is playing."""
+        t = self._view_track(True)
+        if not t:
+            return []
+        key = (t["title"], t["artist"], round(t["dur"] or 0))
+        return [[round(s, 2), w] for s, w in self.lyrics.synced(key, lid)]
+
+    def lyric_view(self, data, always=False):
+        """The lyrics found for the song that is playing, for the extension to choose from. A choice sent in `pick`
+        (an id, or -1 for no lyrics, or None to go back to the automatic one) is remembered for that song."""
+        t = self._view_track(always)
         if not t:
             return {"song": None, "options": [], "loading": True}  # nothing is playing yet: ask again in a moment
         if not t["mode"]:
@@ -2504,13 +2725,31 @@ class MusicPresence:
                 self._update_times.append(sent_at)
                 while self._update_times and sent_at - self._update_times[0] >= self.RATE_WINDOW + self.RATE_GUARD:
                     self._update_times.popleft()
+                self._wake.set()
 
     def _loop(self):
-        while not self._stop.wait(self.TICK_INTERVAL):
+        while not self._stop.is_set():
+            self._wake.clear()
             try:
                 self._tick()
             except Exception:
                 pass
+            if self._stop.is_set():
+                break
+            self._wake.wait(self._next_tick_interval())
+
+    def _next_tick_interval(self):
+        """Use fine timing for lyric lines/debounces, but sleep longer when music is idle."""
+        mono = time.monotonic()
+        with self._lock:
+            if self._pending:
+                remaining = self._pending_debounce - (mono - self._pending_since)
+                return min(self.TICK_INTERVAL, max(0.05, remaining))
+            if self._track and self._track.get("on"):
+                return self.TICK_INTERVAL
+            if self._want is not None or self._sent is not None or self._rpc is not None:
+                return self.ACTIVE_IDLE_INTERVAL
+            return self.IDLE_INTERVAL
 
     def _tick(self):
         now = time.time()
@@ -2799,8 +3038,11 @@ class SpotifyDesktop:
     image stream or upload never delays the title/artist update.
     """
 
-    POLL = 0.25
+    POLL_PLAYING = 0.25  # responsive track switches and playback changes
+    POLL_PAUSED = 0.75   # paused metadata changes are less time-critical
+    POLL_IDLE = 0.75     # detect a newly opened/playing Spotify session within 750 ms, with fewer idle wakes
     COVER_RETRY = 45.0  # retry a failed/temporarily unavailable lookup, but never on every poll
+    MAX_COVER_TASKS = 3  # album-art lookup is best-effort and must not pile up during rapid skips
     PLAYING = 4  # GlobalSystemMediaTransportControlsSessionPlaybackStatus.PLAYING
 
     def __init__(self, api):
@@ -2812,6 +3054,8 @@ class SpotifyDesktop:
         self._cover_pending = set()  # prevents duplicate lookups while a request/upload is in flight
         self._cover_lock = threading.Lock()
         self._cover_tasks = set()  # retain async thumbnail tasks until they finish
+        self._aloop = None  # the loop that owns the Windows session: track controls are handed to it
+        self._manager = None
         threading.Thread(target=self._run, daemon=True).start()
 
     @staticmethod
@@ -2840,8 +3084,9 @@ class SpotifyDesktop:
         from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
         manager = await Manager.request_async()
         loop = asyncio.get_running_loop()
-        next_poll = loop.time()
+        self._manager, self._aloop = manager, loop
         while not self._stop.is_set():
+            poll_started = loop.time()
             try:
                 data = await self._read(manager)
             except Exception:
@@ -2855,13 +3100,35 @@ class SpotifyDesktop:
                     self._shown = False
                     music.clear_site("spotify")
 
-            # Keep a real 250 ms cadence instead of adding the duration of _read() to every sleep.
-            next_poll += self.POLL
-            delay = next_poll - loop.time()
-            if delay > 0:
+            interval = (self.POLL_PLAYING if data and data.get("playing") else
+                        self.POLL_PAUSED if data else self.POLL_IDLE)
+            delay = max(0.0, interval - (loop.time() - poll_started))
+            if delay:
                 await asyncio.sleep(delay)
-            else:
-                next_poll = loop.time()
+
+    @staticmethod
+    def _session(manager):
+        return next((s for s in manager.get_sessions() if "spotify" in str(s.source_app_user_model_id or "").lower()), None)
+
+    # -- track controls: Windows' own media buttons, pressed for the Spotify session
+    CONTROLS = {"prev": "try_skip_previous_async", "play": "try_toggle_play_pause_async", "next": "try_skip_next_async"}
+
+    def can_control(self):
+        return self._shown and self._aloop is not None and not self._stop.is_set()
+
+    async def _press(self, cmd):
+        session = self._session(self._manager)
+        return session is not None and bool(await getattr(session, self.CONTROLS[cmd])())
+
+    def control(self, cmd):
+        """Press previous / play-pause / next on the Spotify app. True when Windows accepted it."""
+        import asyncio
+        if cmd not in self.CONTROLS or not self.can_control():
+            return False
+        try:
+            return asyncio.run_coroutine_threadsafe(self._press(cmd), self._aloop).result(timeout=3)
+        except Exception:
+            return False
 
     @staticmethod
     async def _thumbnail(props):
@@ -2941,7 +3208,7 @@ class SpotifyDesktop:
 
     async def _read(self, manager):
         import asyncio
-        session = next((s for s in manager.get_sessions() if "spotify" in str(s.source_app_user_model_id or "").lower()), None)
+        session = self._session(manager)
         if session is None:
             return None
         props = await session.try_get_media_properties_async()
@@ -2972,7 +3239,8 @@ class SpotifyDesktop:
             image = self._covers.get(key) or None
             last_attempt = self._asked.get(key)
             retry_due = last_attempt is None or mono - last_attempt >= self.COVER_RETRY
-            should_lookup = not image and key not in self._cover_pending and retry_due
+            should_lookup = (not image and key not in self._cover_pending and retry_due
+                             and len(self._cover_tasks) < self.MAX_COVER_TASKS)
             if should_lookup:
                 self._asked[key] = mono
                 self._cover_pending.add(key)
@@ -3149,6 +3417,8 @@ class ExtService:
                 if self.music:
                     self.music.clear()
                 return self._reply(h, 200, {"ok": True}, origin)
+            if method == "POST" and path == "/cmd":
+                return self._reply(h, 200, {"cmds": self.music.take_commands() if self.music else []}, origin)
             if method == "POST" and path == "/lyrics":
                 req = {}
                 if "pick" in data and (data["pick"] is None or (isinstance(data["pick"], int) and not isinstance(data["pick"], bool))):
@@ -3245,8 +3515,9 @@ def visible_candidates(known):
             name, exe, age = p.name(), p.exe(), now - p.create_time()
         except (psutil.Error, OSError):
             continue
-        key = (name or "").lower()
-        if not key or key in IGNORE or key in DETECT_SKIP or key in known or age < DETECT_MIN_AGE or HELPER_NAME.search(key):
+        short = (name or "").lower()
+        key = prog_id(name, exe).lower()
+        if not short or short in IGNORE or short in DETECT_SKIP or key in known or short in known or age < DETECT_MIN_AGE or HELPER_NAME.search(short):
             continue
         if exe and win_dir and exe.lower().startswith(win_dir):
             continue
@@ -3351,7 +3622,7 @@ def build_toast_data(cand, r, keep_exe=False):
     with ThreadPoolExecutor(max_workers=2) as ex:
         fb, fi = ex.submit(get_banner), ex.submit(get_icon)
         banner, icon = fb.result(), fi.result()
-    return {"key": cand["key"], "proc": cand["name"], "exe_path": cand["exe"], "exe": cand["name"], "title": r.title,
+    return {"key": cand["key"], "proc": prog_id(cand["name"], cand["exe"]), "exe_path": cand["exe"], "exe": cand["name"], "title": r.title,
             "source": r.source, "banner": banner, "icon": icon, "icon_url": r.icon, "banner_url": r.banner,
             "launch": r.launch, "ref": r.ref, "url": r.url}
 
@@ -3498,6 +3769,155 @@ class ToastApi:
         self._owner._toast_close(self._title)
 
 
+# Audio dependencies are optional at runtime and relatively expensive to import. Keep them
+# out of the idle process until Music > Glow actually requests loopback audio.
+_np = _pyaudio = None
+_AUDIO_IMPORT_TRIED = False
+_AUDIO_IMPORT_OK = False
+_AUDIO_IMPORT_LOCK = threading.Lock()
+_AUDIO_DEPENDENCIES_PRESENT = None
+
+
+def _audio_dependencies_present():
+    """Cheap cached check used to decide whether the Glow control should be available."""
+    global _AUDIO_DEPENDENCIES_PRESENT
+    if sys.platform != "win32":
+        return False
+    if _AUDIO_DEPENDENCIES_PRESENT is None:
+        try:
+            import importlib.util
+            _AUDIO_DEPENDENCIES_PRESENT = (
+                importlib.util.find_spec("numpy") is not None
+                and importlib.util.find_spec("pyaudiowpatch") is not None
+            )
+        except (ImportError, ValueError, AttributeError):
+            _AUDIO_DEPENDENCIES_PRESENT = False
+    return _AUDIO_DEPENDENCIES_PRESENT
+
+
+def _load_audio_dependencies():
+    """Import NumPy and WASAPI loopback support on first actual Glow use."""
+    global _np, _pyaudio, _AUDIO_IMPORT_TRIED, _AUDIO_IMPORT_OK, _AUDIO_DEPENDENCIES_PRESENT
+    if _AUDIO_IMPORT_TRIED:
+        return _AUDIO_IMPORT_OK
+    with _AUDIO_IMPORT_LOCK:
+        if not _AUDIO_IMPORT_TRIED:
+            try:
+                import importlib
+                _np = importlib.import_module("numpy")
+                _pyaudio = importlib.import_module("pyaudiowpatch")
+                _AUDIO_IMPORT_OK = True
+            except Exception:
+                _np = _pyaudio = None
+                _AUDIO_IMPORT_OK = False
+                _AUDIO_DEPENDENCIES_PRESENT = False
+            finally:
+                _AUDIO_IMPORT_TRIED = True
+    return _AUDIO_IMPORT_OK
+
+
+class AudioGlow:
+    """Listens to what the PC is playing (the speakers' loopback, Windows) and tells how strong the bass, the middle and the
+    treble are, and when a beat lands. Nothing is recorded or kept: each moment is analysed and thrown away. It only runs
+    while the Music tab keeps asking for it."""
+    N = 2048  # samples per analysis (about 43 ms)
+    IDLE = 3.0  # seconds without being asked before it stops listening
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._ask = 0.0
+        self._running = False
+        self._failed = 0.0
+        self._v = {"e": 0.0, "b": 0.0, "m": 0.0, "h": 0.0, "a": 0.0, "beat": 0}
+        self._at = 0.0
+
+    @staticmethod
+    def available():
+        return _audio_dependencies_present()
+
+    def read(self):
+        """The latest levels, each 0..1 against what the song has been like lately. None: not possible on this PC."""
+        if not self.available():
+            return None
+        now = time.monotonic()
+        self._ask = now
+        if not self._running and now - self._failed > 5:
+            self._running = True
+            threading.Thread(target=self._run, daemon=True).start()
+        if not self._running:
+            return {"err": 1}
+        with self._lock:
+            v = dict(self._v)
+            fresh = now - self._at < 0.4
+        if not fresh:  # nothing is playing
+            v.update(e=0.0, b=0.0, m=0.0, h=0.0, a=0.0)
+        return v
+
+    def _run(self):
+        pa = stream = None
+        try:
+            if not _load_audio_dependencies():
+                raise RuntimeError("Audio Glow dependencies are unavailable")
+            pa = _pyaudio.PyAudio()
+            dev = pa.get_default_wasapi_loopback()
+            rate, ch = int(dev["defaultSampleRate"]), max(1, int(dev["maxInputChannels"]))
+            chunks = deque(maxlen=200)
+            stream = pa.open(format=_pyaudio.paFloat32, channels=ch, rate=rate, input=True, frames_per_buffer=1024,
+                             input_device_index=dev["index"],
+                             stream_callback=lambda data, frames, t, st: (chunks.append(data), (None, _pyaudio.paContinue))[1])
+            win = _np.hanning(self.N).astype(_np.float32)
+            freqs = _np.fft.rfftfreq(self.N, 1.0 / rate)
+            bands = {"b": (freqs >= 30) & (freqs < 150), "m": (freqs >= 150) & (freqs < 2000), "h": (freqs >= 2000) & (freqs < 12000)}
+            peak = {"b": 1e-6, "m": 1e-6, "h": 1e-6, "e": 1e-6}
+            buf = _np.zeros(0, dtype=_np.float32)
+            avg_b, last_beat, beats = 0.0, 0.0, 0
+            hop = self.N // 2
+            decay = 0.5 ** (hop / rate / 15.0)  # what counts as loud forgets itself over about 15 seconds
+            while time.monotonic() - self._ask < self.IDLE:
+                if not chunks:
+                    time.sleep(0.008)
+                    continue
+                parts = []
+                while chunks:
+                    parts.append(_np.frombuffer(chunks.popleft(), dtype=_np.float32))
+                mono = _np.concatenate(parts).reshape(-1, ch).mean(axis=1)
+                buf = _np.concatenate([buf, mono])[-self.N * 4:]
+                while len(buf) >= self.N:
+                    seg, buf = buf[:self.N], buf[hop:]
+                    rms = float(_np.sqrt(_np.mean(seg * seg)))
+                    # how loud it is in absolute terms (0 = silence, 1 = clearly playing), so quiet parts aren't mistaken for silence
+                    a = 0.0 if rms < 2e-4 else min(1.0, max(0.0, (math.log10(rms) + 4.0) / 2.5))
+                    if rms < 1e-5:  # silence
+                        raw = {"e": 0.0, "b": 0.0, "m": 0.0, "h": 0.0}
+                    else:
+                        spec = _np.abs(_np.fft.rfft(seg * win))
+                        raw = {k: float(_np.sqrt(_np.mean(spec[m] ** 2))) for k, m in bands.items()}
+                        raw["e"] = rms
+                    out = {}
+                    for k, x in raw.items():
+                        peak[k] = max(x, peak[k] * decay, 1e-6)
+                        out[k] = min(1.0, x / peak[k]) if x > 0 else 0.0
+                    now = time.monotonic()
+                    avg_b = avg_b * 0.92 + out["b"] * 0.08
+                    if out["b"] > 0.45 and out["b"] > avg_b * 1.35 + 0.06 and now - last_beat > 0.18:
+                        last_beat, beats = now, beats + 1
+                    with self._lock:
+                        self._v = {**out, "a": a, "beat": beats}
+                        self._at = now
+        except Exception:
+            self._failed = time.monotonic()
+        finally:
+            try:
+                if stream:
+                    stream.stop_stream()
+                    stream.close()
+                if pa:
+                    pa.terminate()
+            except Exception:
+                pass
+            self._running = False
+
+
 class Api:
     """Every public method here can be called from the page as `pywebview.api.<name>(...)`."""
 
@@ -3506,6 +3926,7 @@ class Api:
         apply_network(self._cfg["network"])
         self._window = None
         self._ext = None
+        self._glow = AudioGlow()
         self._music = None  # the presence made from the extension and the Spotify app (see MusicPresence)
         self._spotify = None
         self._updating = False
@@ -3519,6 +3940,25 @@ class Api:
         self._proxy_variant = None
         self._search_id = 0
         self._tray = None
+        self._tray_trim_due = 0.0
+        self._tray_trim_done = False
+        self._tray_caches_released = False
+        self._tray_gc_pending = False
+        # Activity-aware RAM policy: UI activity and live Discord presence keep the
+        # working set warm; truly idle states periodically make resident pages pageable.
+        self._last_user_activity = time.monotonic()
+        self._memory_maintenance_due = time.monotonic() + 12.0
+        self._memory_idle_since = None
+        self._memory_last_gc = 0.0
+        self._memory_busy_until = 0.0
+        self._memory_active_trim_due = time.monotonic() + 20.0
+        # Serialize direct game-presence RPC calls with active-tray memory trimming.
+        # MusicPresence has its own lock; the trim path acquires music first, then this lock.
+        self._rpc_operation_lock = threading.Lock()
+        self._window_visible = True
+        # Keep idle reclamation away from in-flight game lookups and toast creation.
+        self._detect_state_lock = threading.Lock()
+        self._detect_active = False
         self._current_title = ""
         self._auto_entry = None  # saved app currently driving the presence via auto-detect
         self._auto_dismissed = set()  # saved apps stopped by hand (until they close)
@@ -3547,6 +3987,9 @@ class Api:
         self._toast_queue = deque()  # games ready to be offered, waiting for a moment when a notification can be seen
         self._toast = None  # the notification on screen: {"title", "data", "window", "at", "mode", "new"}
         self._toast_n = 0
+        self._toast_opening = False
+        self._toast_wake = threading.Event()
+        self._toast_stop = threading.Event()
 
     # ---- plumbing
     def _push(self, event, payload=None):
@@ -3560,6 +4003,11 @@ class Api:
     def _app_id(self):
         own = str(self._cfg.get("app_id") or "").strip()
         return own if own.isdigit() else DEFAULT_APP_ID
+
+    def activity(self):
+        """Lightweight UI activity ping, throttled in the frontend."""
+        self._last_user_activity = time.monotonic()
+        return True
 
     def state(self):
         cfg = self._cfg
@@ -3618,7 +4066,7 @@ class Api:
             self._cfg["ext"]["sites"]["spotify"]["status"] = "lyrics" if value else "title"
         elif key == "update_later":
             self._cfg[key] = str(value or "").strip()[:40]
-        elif key in ("app_id", "nsfw", "show_timer", "auto_stop", "auto_detect", "check_updates", "detect_games", "keep_exe_icon"):
+        elif key in ("app_id", "nsfw", "show_timer", "auto_stop", "auto_detect", "check_updates", "detect_games", "keep_exe_icon", "music_glow"):
             self._cfg[key] = str(value).strip() if key in ("app_id", "theme") else bool(value)
             if key == "detect_games" and not self._cfg[key]:
                 self._toast_clear()
@@ -3636,6 +4084,13 @@ class Api:
             save_config(self._cfg)
         return True
 
+    def remove_detect_ignored(self, name):
+        """Takes one program off the ignored list."""
+        name = str(name or "").lower()
+        self._cfg["detect_ignored"] = [n for n in self._cfg["detect_ignored"] if n != name]
+        save_config(self._cfg)
+        return self._cfg["detect_ignored"]
+
     def clear_detect_ignored(self):
         self._cfg["detect_ignored"] = []
         save_config(self._cfg)
@@ -3646,7 +4101,9 @@ class Api:
         cfg = self._cfg
         known = set(self._detect_done) | set(cfg["detect_ignored"])
         for r in cfg["recent"]:
-            known.add(str(r.get("key") or "").lower())
+            k = str(r.get("key") or "").lower()
+            if k != prog_name(k).lower():  # a key that is a path; a plain file name would stop every program with that name
+                known.add(k)
             known.add(str(r.get("proc") or "").lower())
         known |= {str(a.get("proc") or "").lower() for a in cfg["apps"]}
         known.discard("")
@@ -3672,9 +4129,19 @@ class Api:
             time.sleep(1.5)
 
     def _detect_step(self):
+        """Run game detection as protected background work, so idle trimming cannot interrupt it."""
+        with self._detect_state_lock:
+            self._detect_active = True
+        try:
+            return self._detect_step_impl()
+        finally:
+            with self._detect_state_lock:
+                self._detect_active = False
+
+    def _detect_step_impl(self):
         """Looks at the programs that have been open a while. A game found in a store goes to the notification, ready to show."""
         cfg = self._cfg
-        if not cfg.get("detect_games", True):
+        if not cfg.get("detect_games", False):
             return
         sources = [k for k in GAME_SOURCES if cfg["sources"].get(k)]
         if not sources:
@@ -3685,8 +4152,11 @@ class Api:
         no = cfg["detect_no"]
         cands = [c for c in visible_candidates(self._detect_known()) if c["key"] not in self._detect_retry
                  and not (now - no.get((c["exe"] or c["key"]).lower(), 0) < DETECT_NO_DAYS * 86400)]
-        with ThreadPoolExecutor(max_workers=3) as ex:
-            for cand, outcome in zip(cands[:3], ex.map(self._detect_one, cands[:3], [sources] * 3, [cfg["nsfw"]] * 3)):
+        batch = cands[:3]
+        if not batch:
+            return
+        with ThreadPoolExecutor(max_workers=len(batch)) as ex:
+            for _ in ex.map(self._detect_one, batch, [sources] * len(batch), [cfg["nsfw"]] * len(batch)):
                 pass
 
     def _detect_one(self, cand, sources, nsfw):
@@ -3720,10 +4190,32 @@ class Api:
             if any(d["key"] == data["key"] for d in self._toast_queue) or (self._toast and self._toast["data"]["key"] == data["key"]):
                 return
             self._toast_queue.append(data)
+        self._toast_wake.set()
+
+    def _toast_wait_timeout(self):
+        """Wait indefinitely when idle; poll blocked notifications or a scheduled retry."""
+        with self._toast_lock:
+            t = self._toast
+            queued = self._toast_queue[0] if self._toast_queue else None
+            if t:
+                lifetime = TOAST_SECONDS if t["mode"] == "ask" else TOAST_DONE_SECONDS
+                return max(0.05, t["at"] + lifetime + 12 - time.time())
+        if queued is None:
+            return None
+        if notifications_blocked():
+            return 1.0
+        retry_at = float(queued.get("_toast_retry_at") or 0.0)
+        return max(0.05, retry_at - time.monotonic())
 
     def _toast_loop(self):
-        while True:
-            time.sleep(0.25)
+        while not self._toast_stop.is_set():
+            # Clear before inspecting state: an enqueue/close that races with the wait either
+            # remains signalled or is reflected in the next timeout calculation.
+            self._toast_wake.clear()
+            timeout = self._toast_wait_timeout()
+            self._toast_wake.wait(timeout)
+            if self._toast_stop.is_set():
+                break
             try:
                 self._toast_tick()
             except Exception:
@@ -3738,13 +4230,40 @@ class Api:
                 return
             if not self._toast_queue:
                 return
-            if not self._cfg.get("detect_games", True):
+            if not self._cfg.get("detect_games", False):
                 self._toast_queue.clear()
                 return
             if notifications_blocked():  # a full-screen game, a call or quiet hours: it waits, however long that takes
                 return
+            data = self._toast_queue[0]
+            if time.monotonic() < float(data.get("_toast_retry_at") or 0.0):
+                return
             data = self._toast_queue.popleft()
-        self._toast_open(data)
+            # There is a small gap between dequeueing and creating the WebView window.
+            # Treat that gap as active so idle trimming cannot kill its renderer at startup.
+            self._toast_opening = True
+        try:
+            opened = self._toast_open(data)
+        except Exception:
+            opened = False
+        finally:
+            with self._toast_lock:
+                self._toast_opening = False
+
+        if opened or not self._cfg.get("detect_games", False):
+            return
+
+        # The previous code silently discarded a valid suggestion if pywebview had not
+        # created/positioned the notification window in time. Retry twice, with a delay.
+        attempts = int(data.get("_toast_attempts") or 0) + 1
+        if attempts > 2:
+            return
+        data["_toast_attempts"] = attempts
+        data["_toast_retry_at"] = time.monotonic() + (3.0 * attempts)
+        with self._toast_lock:
+            if not any(d.get("key") == data.get("key") for d in self._toast_queue):
+                self._toast_queue.appendleft(data)
+        self._toast_wake.set()
 
     def _toast_open(self, data):
         import webview
@@ -3808,6 +4327,7 @@ class Api:
             if not t or t["title"] != title:
                 return
             self._toast = None
+        self._toast_wake.set()
         if t.get("window") is not None:  # on its own thread: this may be called by the page that is being closed
             threading.Thread(target=self._destroy, args=(t["window"],), daemon=True).start()
 
@@ -3815,12 +4335,14 @@ class Api:
         t = self._toast
         if t and t["title"] == title:
             t["at"] = time.time()
+            self._toast_wake.set()
 
     def _toast_clear(self):
         """Closes the notification and forgets the ones waiting (the setting was switched off, or the app is closing)."""
         with self._toast_lock:
             self._toast_queue.clear()
             t = self._toast
+        self._toast_wake.set()
         if t:
             self._toast_close(t["title"])
 
@@ -3830,8 +4352,7 @@ class Api:
             return {"ok": False}
         data = t["data"]
         if choice == "add":
-            key = data["proc"].lower()
-            exists = any(r["key"] == key for r in self._cfg["recent"])
+            exists = bool(self._find_recent(data["proc"]))
             keep = bool(self._cfg.get("keep_exe_icon")) and bool(data.get("exe_path"))  # the program's own icon is used when the presence starts
             p = {"title": data["title"], "icon": None if keep else data.get("icon_url"), "extra": None, "banner": data.get("banner_url"),
                  "ref": data.get("ref"), "buttons": [{"label": BUTTON_LABELS.get(data["source"], "View page"), "url": data["url"]}] if data.get("url") else []}
@@ -3839,6 +4360,7 @@ class Api:
             if not exists and not self._record_recent(p, orig, touch=True):
                 return {"ok": False}
             t["new"], t["mode"], t["at"] = not exists, "done", time.time()
+            self._toast_wake.set()
             try:
                 place_toast(title, TOAST_DONE_SIZE)
             except Exception:
@@ -3852,7 +4374,9 @@ class Api:
             save_config(self._cfg)
             self._push("detect_ignored", names)
         elif choice == "undo" and t["new"]:
-            self.remove_recent(data["proc"].lower())
+            found = self._find_recent(data["proc"])
+            if found:
+                self.remove_recent(found["key"])
             self._push("recent", self._cfg["recent"])
         self._toast_close(title)
         return {"ok": True}
@@ -3862,15 +4386,32 @@ class Api:
         """What is playing, the settings of the sites and the lyrics found for the song (`req` may pick or search)."""
         m = self._music
         n = m.now() if m else None
-        out = {**ext_state(self, m), "now": n, "lyrics": None}
+        out = {**ext_state(self, m), "now": n, "lyrics": None, "glow": bool(self._cfg.get("music_glow")), "glow_ok": AudioGlow.available(),
+               "control": bool(m and n and m.can_control())}
         if n and EXT_SITES[n["site"]].get("music", True) and isinstance(req, dict):
             r = {}
             if "pick" in req and (req["pick"] is None or (isinstance(req["pick"], int) and not isinstance(req["pick"], bool))):
                 r["pick"] = req["pick"]
             if isinstance(req.get("search"), str):
                 r["search"] = req["search"][:100]
-            out["lyrics"] = m.lyric_view(r)
+            out["lyrics"] = m.lyric_view(r, always=True)
         return out
+
+    def music_control(self, cmd):
+        """Previous song, play/pause or next song ("prev", "play", "next") on what is playing now."""
+        m = self._music
+        return {"ok": bool(m and m.control(cmd))}
+
+    def music_audio(self):
+        """The glow: how strong the bass (b), middle (m) and treble (h) of what the PC plays are, and the overall level (e)."""
+        return self._glow.read() if self._cfg.get("music_glow") else None
+
+    def music_lines(self, lid):
+        """The timed lines [[seconds, words], ...] of the lyrics shown in the Music tab."""
+        m = self._music
+        if not m or not isinstance(lid, int) or isinstance(lid, bool) or lid <= 0:
+            return []
+        return m.lyric_lines(lid)
 
     def music_set(self, site, patch):
         if site not in EXT_SITES or not isinstance(patch, dict):
@@ -4052,6 +4593,7 @@ class Api:
     # ---- window
     def minimize(self):
         if self._window:
+            self._push("window_visibility", False)
             self._window.minimize()
 
     def close(self):
@@ -4064,24 +4606,34 @@ class Api:
 
     def _hide_to_tray(self):
         if pystray is None:
-            if self._window:
-                self._window.minimize()
+            self.minimize()
             return
         try:
             self._start_tray()
+            self._push("window_visibility", False)
             self._window.hide()
-            threading.Timer(2, trim_memory).start()
+            self._window_visible = False
+            self._memory_idle_since = None
+            self._tray_trim_done = False
+            self._tray_caches_released = False
+            self._tray_gc_pending = False
+            self._tray_trim_due = time.monotonic() + 4.0
         except Exception:
             self._stop_tray()
-            if self._window:
-                self._window.minimize()
+            self.minimize()
 
     def _show_window(self):
         self._stop_tray()
+        self._tray_trim_due = 0.0
+        self._tray_gc_pending = False
         if self._window:
             try:
                 self._window.show()
                 self._window.restore()
+                self._window_visible = True
+                self._last_user_activity = time.monotonic()
+                self._memory_idle_since = None
+                self._push("window_visibility", True)
             except Exception:
                 pass
 
@@ -4120,6 +4672,8 @@ class Api:
                 pass
 
     def _quit_app(self):
+        self._toast_stop.set()
+        self._toast_wake.set()
         self._toast_clear()
         save_config(self._cfg)
         self._stop_ext()
@@ -4205,14 +4759,14 @@ class Api:
         icon = p.get("icon")
         if icon and str(icon).startswith("data:"):
             icon = None
-        key = (proc or str(launch or "") or title).lower()
-        old_ref = next((r.get("ref") for r in self._cfg["recent"] if r["key"] == key), None)
+        old = self._find_recent(proc)
+        key = old["key"] if old else (proc or str(launch or "") or title).lower()  # a game keeps the key it already has
+        old_ref = (old or {}).get("ref")
         ref = clean_ref(orig.get("ref")) or clean_ref(p.get("ref")) or old_ref
         entry = {"key": key, "title": title, "icon": icon, "extra": p.get("extra") or None, "ref": ref,
                  "buttons": clean_buttons(p.get("buttons")), "banner": str(p.get("banner") or "") or None, "proc": proc or None,
                  "discord": clean_discord_id(p.get("discord")),
                  "exe": str(orig.get("exe") or "") or None, "launch": launch, "last": int(time.time())}
-        old = next((r for r in self._cfg["recent"] if r["key"] == key), None)
         entry["added"] = int((old or {}).get("added") or time.time())  # when it first got into My Games
         if old and old.get("ref_pinned") and old.get("ref"):  # a page the person chose by hand stays
             entry["ref"], entry["ref_pinned"] = old["ref"], True
@@ -4244,6 +4798,11 @@ class Api:
         self._push("recent", self._cfg["recent"])
         return True
 
+    def _find_recent(self, proc):
+        """The My Games entry of this program (by its full path, or by its file name for older games saved without one)."""
+        p = str(proc or "").strip().lower()
+        return next((r for r in self._cfg["recent"] if p and ((r.get("proc") or "").lower() == p or r["key"] == p)), None)
+
     def add_recent(self, payload):
         """Puts the game being edited into My Games without starting it."""
         title = str(payload.get("title") or "").strip()
@@ -4252,8 +4811,7 @@ class Api:
         if not str(payload.get("proc") or "").strip():
             return {"error": "Choose the running program first."}
         p = {k: payload.get(k) for k in ("title", "icon", "extra", "buttons", "banner", "ref", "discord")}
-        key = str(payload.get("proc")).strip().lower()
-        if any(r["key"] == key for r in self._cfg["recent"]):  # already there: save the changes where it is
+        if self._find_recent(payload.get("proc")):  # already there: save the changes where it is
             if str(p.get("icon") or "").startswith("data:"):
                 try:
                     p["icon"] = self._prepare({"icon": p["icon"]})["icon"]
@@ -4301,6 +4859,8 @@ class Api:
                     continue
                 self._bn_tried[u] = time.time()
                 self._bn_todo.insert(0, u) if front else self._bn_todo.append(u)
+            while len(self._bn_tried) > 256:
+                self._bn_tried.pop(next(iter(self._bn_tried)), None)
             if self._bn_todo and not self._bn_worker:
                 self._bn_worker = True
                 threading.Thread(target=self._banner_loop, daemon=True).start()
@@ -4382,14 +4942,21 @@ class Api:
         ck = (ref["s"], ref["id"], ref.get("site"), nsfw)
         hit = self._info_cache.get(ck)
         if hit and time.time() - hit[0] < 3600:
+            self._info_cache.pop(ck, None)
+            self._info_cache[ck] = hit  # LRU: recently opened game info stays cached
             return hit[1]
+        if hit:
+            self._info_cache.pop(ck, None)
         info = INFO_LOADERS[ref["s"]](ref, nsfw, title)
         if not info:
             return {"none": True, "title": title}
         partial = info.pop("partial", False)
         info["ref"] = ref
         if not partial:
+            self._info_cache.pop(ck, None)
             self._info_cache[ck] = (time.time(), info)
+            while len(self._info_cache) > 16:
+                self._info_cache.pop(next(iter(self._info_cache)), None)
         return info
 
     def banner_options(self, key):
@@ -4397,17 +4964,18 @@ class Api:
         e = next((r for r in self._cfg["recent"] if r["key"] == key), None)
         if not e:
             return {"options": [], "done": True}
-        ck = f"{key}|{e['title']}|{self._cfg['nsfw']}"
+        ref = ref_from_entry(e)
+        ck = f"{key}|{e['title']}|{self._cfg['nsfw']}|{(ref or {}).get('s')}{(ref or {}).get('id')}"
         cached = self._banner_cache.get(ck)
         if cached is not None:
             return {"options": cached, "done": True}
         if ck not in self._banner_running:  # a lookup for this game is already on its way
             self._banner_running.add(ck)
-            threading.Thread(target=self._banner_worker, args=(key, ck, e["title"], e.get("launch"), self._cfg["nsfw"]),
+            threading.Thread(target=self._banner_worker, args=(key, ck, e["title"], e.get("launch"), self._cfg["nsfw"], ref),
                              daemon=True).start()
         return {"options": [], "done": False}
 
-    def _banner_worker(self, key, ck, title, launch, nsfw):
+    def _banner_worker(self, key, ck, title, launch, nsfw, ref=None):
         got, seen, lock = [], set(), threading.Lock()
 
         def run(job):
@@ -4423,7 +4991,7 @@ class Api:
             self._push("banner_options", {"key": key, "options": fresh, "done": False})
 
         with ThreadPoolExecutor(max_workers=3) as ex:
-            list(ex.map(run, banner_sources(title, launch, nsfw)))
+            list(ex.map(run, banner_sources(title, launch, nsfw, ref)))
         self._banner_cache[ck] = got
         self._banner_running.discard(ck)
         while len(self._banner_cache) > 30:
@@ -4515,10 +5083,13 @@ class Api:
         if not proc:
             return None
         times = []
+        name, full = prog_name(proc).lower(), str(proc).lower()
         try:
             for p in psutil.process_iter(["name"]):
-                if (p.info["name"] or "").lower() == proc.lower():
+                if (p.info["name"] or "").lower() == name:
                     try:
+                        if name != full and (p.exe() or "").lower() != full:  # same file name, another game
+                            continue
                         times.append(p.create_time())
                     except Exception:
                         pass
@@ -4584,13 +5155,29 @@ class Api:
             self._pt_saved = now
             save_config(self._cfg)
 
+    def _path_procs(self):
+        """File names (lower-case) of the tracked programs that are known by their full path."""
+        cfg, out = self._cfg, set()
+        for e in list(cfg["recent"]) + list(cfg["apps"]):
+            out.add(str(e.get("proc") or ""))
+        out |= {str(self._game_proc or "")} | set(self._detect_done)
+        return {prog_name(x).lower() for x in out if x and x != prog_name(x)}
+
     def _running_names(self, fresh=False):
         """Lower-case names of the running programs. Several checks need them every few seconds, so one scan is shared."""
         now = time.time()
         if not fresh and self._names_cache and now - self._names_cache[0] < 2:
             return self._names_cache[1]
+        names, paths = set(), self._path_procs()
         try:
-            names = {(p.info["name"] or "").lower() for p in psutil.process_iter(["name"])}
+            for p in psutil.process_iter(["name"]):
+                n = (p.info["name"] or "").lower()
+                names.add(n)
+                if n in paths:  # a program tracked by its full path: its path is looked up only for those
+                    try:
+                        names.add((p.exe() or "").lower())
+                    except Exception:
+                        pass
         except Exception:
             names = set()
         self._names_cache = (now, names)
@@ -4680,7 +5267,7 @@ class Api:
     def discord_match(self, title, proc=None):
         """The game Discord itself knows under this title or program, or None (also when its list can't be loaded)."""
         try:
-            return discord_game_match(str(title or ""), str(proc or "") or None)
+            return discord_game_match(str(title or ""), prog_name(proc) or None)
         except Exception:
             return None
 
@@ -4747,9 +5334,137 @@ class Api:
         threading.Thread(target=self._detect_loop, daemon=True).start()
         threading.Thread(target=self._toast_loop, daemon=True).start()
 
+    def _tray_discord_active(self):
+        """Keep Python pages resident while any live Discord presence or Glow capture is active."""
+        if self._running or self._starting or self._rpc is not None:
+            return True
+        music = self._music
+        if music is not None:
+            try:
+                with music._lock:
+                    if music._pending or music._want is not None or music._sent is not None or music._rpc is not None:
+                        return True
+            except Exception:
+                return True
+        return bool(self._glow._running)
+
+    def _trim_active_presence_memory(self):
+        """Page out the Python working set between presence operations, without stopping workers."""
+        if (self._starting or self._updating or self._glow._running
+                or time.monotonic() < self._memory_busy_until):
+            return False
+        if process_self_rss() <= 25 * 1024 * 1024:
+            return False
+
+        # Hold the detection/toast state guards so new store lookups or a toast window
+        # cannot begin halfway through the short trim operation.
+        detect_locked = toast_locked = music_locked = rpc_locked = False
+        music = self._music
+        try:
+            detect_locked = self._detect_state_lock.acquire(blocking=False)
+            if not detect_locked or self._detect_active:
+                return False
+            toast_locked = self._toast_lock.acquire(blocking=False)
+            if not toast_locked or self._toast is not None or self._toast_opening:
+                return False
+            # MusicPresence holds this lock while it processes a tick or sends a lyric/RPC
+            # update. Never make those time-sensitive paths wait behind memory maintenance.
+            if music is not None:
+                music_locked = music._lock.acquire(blocking=False)
+                if not music_locked:
+                    return False
+            rpc_locked = self._rpc_operation_lock.acquire(blocking=False)
+            if not rpc_locked:
+                return False
+            if (self._starting or self._updating or self._glow._running
+                    or time.monotonic() < self._memory_busy_until):
+                return False
+            # Recheck after acquiring every guard. This operation targets Python only.
+            if process_self_rss() <= 25 * 1024 * 1024:
+                return False
+            return trim_memory(include_self=True, include_children=False)
+        finally:
+            if rpc_locked:
+                self._rpc_operation_lock.release()
+            if music_locked:
+                music._lock.release()
+            if toast_locked:
+                self._toast_lock.release()
+            if detect_locked:
+                self._detect_state_lock.release()
+
+    def _tray_memory_maintenance(self):
+        """Keep tray RAM low both while idle and while a Discord presence is running."""
+        now = time.monotonic()
+        if self._updating:
+            self._memory_idle_since = None
+            self._memory_maintenance_due = now + 30.0
+            self._memory_active_trim_due = now + 15.0
+            return
+        with self._toast_lock:
+            toast_active = self._toast is not None
+            toast_opening = self._toast_opening
+        with self._detect_state_lock:
+            detection_active = self._detect_active
+        if toast_active or toast_opening or detection_active:
+            # Don't EmptyWorkingSet while store requests are in flight or while a
+            # notification's WebView renderer is being created/positioned.
+            self._memory_idle_since = None
+            self._memory_maintenance_due = now + 20.0
+            self._memory_active_trim_due = now + 10.0
+            return
+
+        discord_active = self._tray_discord_active()
+        ui_active = self._window_visible and (now - self._last_user_activity < 75.0)
+        # A long search is active user work even if it was launched just before hiding.
+        busy_work = now < self._memory_busy_until
+        idle = not discord_active and not ui_active and not busy_work
+        if not idle:
+            self._memory_idle_since = None
+            # WebView2 is trimmed only while hidden; trimming a visible renderer would
+            # make normal navigation feel sluggish.
+            if self._tray is not None and now >= self._memory_maintenance_due:
+                trim_webview_memory()
+                self._memory_maintenance_due = now + 60.0
+            elif self._tray is None:
+                self._memory_maintenance_due = now + 90.0
+
+            # Unlike the old policy, a live Discord presence no longer exempts the
+            # Python process from reclamation. Once the UI is hidden/unused, reclaim
+            # only its resident pages every 20s in the tray (35s when visibly idle), after checking that RPC/lyrics are idle.
+            active_work_safe = discord_active and not ui_active and not busy_work and not self._glow._running
+            if active_work_safe and now >= self._memory_active_trim_due:
+                self._trim_active_presence_memory()
+                self._memory_active_trim_due = now + (20.0 if self._tray is not None else 35.0)
+            elif not active_work_safe:
+                self._memory_active_trim_due = now + 15.0
+            return
+
+        if self._memory_idle_since is None:
+            self._memory_idle_since = now
+            # A presence just ended or the user stopped interacting: reclaim now,
+            # rather than waiting out the relaxed active-state interval.
+            self._memory_maintenance_due = now
+            self._info_cache.clear()
+            self._banner_cache.clear()
+            self._tray_caches_released = True
+            self._tray_gc_pending = True
+
+        if self._tray_gc_pending or now - self._memory_last_gc >= 180.0:
+            gc.collect()
+            self._memory_last_gc = now
+            self._tray_gc_pending = False
+
+        # Idle mode remains more aggressive than active-presence mode.
+        interval = 20.0 if self._tray is not None else 35.0
+        if now >= self._memory_maintenance_due:
+            if process_self_rss() > 24 * 1024 * 1024:
+                trim_memory(include_self=True)
+            trim_webview_memory(min_rss=20 * 1024 * 1024)
+            self._memory_maintenance_due = now + interval
+
     def _auto_loop(self):
         time.sleep(3)
-        ticks = 0
         while True:
             try:
                 self._auto_check()
@@ -4763,9 +5478,10 @@ class Api:
                 self._check_pending()
             except Exception:
                 pass
-            ticks += 1
-            if ticks == 2 or (self._tray is not None and ticks % 12 == 0):  # after start-up, and now and then while in the tray
-                trim_memory()
+            try:
+                self._tray_memory_maintenance()
+            except Exception:
+                pass
             time.sleep(5)
 
     def _auto_check(self):
@@ -4883,11 +5599,15 @@ class Api:
 
     # ---- search
     def search(self, term):
+        # A slow store/API search is still active user work even if the mouse is idle.
+        self._memory_busy_until = time.monotonic() + 180.0
         term = (term or "").strip()
         enabled = [k for k in SOURCES if self._cfg["sources"].get(k)]
         if not term:
+            self._memory_busy_until = time.monotonic() + 5.0
             return {"results": [], "hidden": 0, "failed": [], "relaxed": []}
         if not enabled:
+            self._memory_busy_until = time.monotonic() + 5.0
             return {"error": "Turn on at least one search source in Settings."}
         self._search_id += 1
         results, hidden, failed, relaxed = [], 0, [], []
@@ -4903,6 +5623,7 @@ class Api:
             except Exception as e:
                 failed.append(f"{SOURCES[key][0]} ({why(e)})")
         ex.shutdown()
+        self._memory_busy_until = time.monotonic() + 5.0
         return {"results": results, "hidden": hidden, "failed": failed, "relaxed": relaxed}
 
     # ---- running programs
@@ -4930,7 +5651,7 @@ class Api:
     def set_program(self, name):
         self._game_proc = name or None
         self._seen_running = False
-        return clean_name(Path(name).stem) if name else ""
+        return clean_name(Path(prog_name(name)).stem) if name else ""
 
     # ---- icon editing
     def apply_icon(self, src, view):
@@ -4972,9 +5693,10 @@ class Api:
             self._record_recent(payload, orig)
         self._starting = True
         try:
-            self._rpc = Presence(app_id)
-            self._rpc.connect()
-            self._app_in_use = app_id
+            with self._rpc_operation_lock:
+                self._rpc = Presence(app_id)
+                self._rpc.connect()
+                self._app_in_use = app_id
             self._started_at = self._game_started(orig.get("proc")) or int(time.time())
             self._send(payload)
         except Exception as e:
@@ -5014,11 +5736,15 @@ class Api:
         self._started_at = None
         if self._rpc:
             try:
+                def clear_and_close():
+                    with self._rpc_operation_lock:
+                        if self._rpc:
+                            self._rpc.clear()
+                            self._rpc.close()
                 if self._music:
-                    self._music.external_update(self._rpc.clear)
+                    self._music.external_update(clear_and_close)
                 else:
-                    self._rpc.clear()
-                self._rpc.close()
+                    clear_and_close()
             except Exception:
                 pass
             self._rpc = None
@@ -5028,15 +5754,16 @@ class Api:
 
     def _switch_app(self, app_id):
         """Connects again under another application ID (a presence that shows as one of Discord's own games)."""
-        old, self._rpc = self._rpc, None
-        if old:
-            try:
-                old.close()
-            except Exception:
-                pass
-        rpc = Presence(app_id)
-        rpc.connect()
-        self._rpc, self._app_in_use = rpc, app_id
+        with self._rpc_operation_lock:
+            old, self._rpc = self._rpc, None
+            if old:
+                try:
+                    old.close()
+                except Exception:
+                    pass
+            rpc = Presence(app_id)
+            rpc.connect()
+            self._rpc, self._app_in_use = rpc, app_id
 
     def _send(self, p):
         game = clean_discord_id(p.get("discord"))
@@ -5062,7 +5789,9 @@ class Api:
         }
         if game:  # Discord supplies the name, the picture and the game's page: only the lines below it are ours
             kw = {"state": extra, "start": kw["start"]}
-        update = lambda: self._rpc.update(**{k: v for k, v in kw.items() if v is not None and k in params})
+        def update():
+            with self._rpc_operation_lock:
+                self._rpc.update(**{k: v for k, v in kw.items() if v is not None and k in params})
         if self._music:
             self._music.external_update(update)
         else:
@@ -5096,16 +5825,17 @@ class Api:
         if not self._lost:
             return
         try:  # Discord is back: connect again and show the same thing as before
-            old, self._rpc = self._rpc, None
-            if old:
-                try:
-                    old.close()
-                except Exception:
-                    pass
-            use = self._app_in_use or self._app_id()
-            rpc = Presence(use)
-            rpc.connect()
-            self._rpc, self._app_in_use = rpc, use
+            with self._rpc_operation_lock:
+                old, self._rpc = self._rpc, None
+                if old:
+                    try:
+                        old.close()
+                    except Exception:
+                        pass
+                use = self._app_in_use or self._app_id()
+                rpc = Presence(use)
+                rpc.connect()
+                self._rpc, self._app_in_use = rpc, use
             if self._last_payload:
                 self._send(self._last_payload)
             self._lost = False
@@ -5146,7 +5876,9 @@ def main():
             except OSError:
                 pass
         if hidden:
+            api._window_visible = False
             api._start_tray()
+            api._tray_trim_due = time.monotonic() + 5.0
         api._start_background()
 
     webview.start(ready)
