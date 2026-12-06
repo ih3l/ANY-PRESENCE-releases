@@ -125,7 +125,7 @@ const cfg={app_id:"1234567890123456789",nsfw:false,show_timer:true,auto_stop:tru
  running:false,started_at:null,auto_detect:true,close_action:"background",startup:true,startup_available:true,tray_available:true,
  apps:[{proc:"Spotify.exe",exe:"C:/Apps/Spotify.exe",title:"Spotify",icon:null,extra:"Listening to music",enabled:true,buttons:[]}],
  recent:[mk("Stardew Valley","StardewValley.exe",64,7200,"Day 12, Spring",413150),mk("DARK SOULS III","DarkSoulsIII.exe",31,90000,"Fighting a boss",374320),mk("ELDEN RING","eldenring.exe",12,260000,null,1245620)]};
-cfg.gallery=[]; cfg.detect_games=true; cfg.detect_ignored=[]; cfg.keep_exe_icon=false;
+cfg.gallery=[]; cfg.detect_games=false; cfg.detect_ignored=[]; cfg.keep_exe_icon=false;
 let program=null, lastPayload=null;
 const push=(ev,d)=>{ if(window.onBackend) window.onBackend(ev,d) };
 const tell=(on,p)=>{ try{ parent.postMessage({type:"presence",on,title:p&&p.title||"",extra:p&&p.extra||"",icon:p&&p.icon||"",buttons:(p&&p.buttons)||[],started:cfg.started_at},"*") }catch(e){} };
@@ -167,6 +167,7 @@ const API={
    if(!v||!(v.zoom>=1&&v.zoom<=4)||!isFinite(v.x)||!isFinite(v.y)) return {error:"That framing isn't valid."};
    if(v.zoom<1.001&&Math.abs(v.x-.5)<.001&&Math.abs(v.y-.5)<.001) delete e.banner_view; else e.banner_view={x:v.x,y:v.y,zoom:v.zoom}; return {recent:cfg.recent} },
  clear_detect_ignored:async()=>{ cfg.detect_ignored=[]; return [] },
+ remove_detect_ignored:async(n)=>{ cfg.detect_ignored=cfg.detect_ignored.filter(x=>x!==String(n).toLowerCase()); return cfg.detect_ignored },
  // Discord's own list of games can't be read from a browser, so the demo knows a few
  discord_match:async(t)=>{ const k=tok(t).join(" "), hit=DGAMES.find(g=>k===tok(g).join(" ")); return hit?{id:"1"+String(hit.length).padStart(18,"0"),name:hit,icon:null}:null },
  remove_recent:async(k)=>{ cfg.recent=cfg.recent.filter(r=>r.key!==k); return cfg.recent },
@@ -185,7 +186,7 @@ const API={
  open_link:async(u)=>{ try{ window.open(u,"_blank","noopener") }catch(e){} },
  minimize:async()=>{}, close:async()=>{}, remember_upload_choice:async()=>{}, gallery_remove:async()=>[]
 };
-{ const st=document.createElement('style'); st.textContent='[data-tab="music"]{display:none!important}'; // music needs Spotify or the browser extension, which a web page can't have
+{ const st=document.createElement('style'); st.textContent='[data-tab="music"],#h-music{display:none!important}'; // music needs Spotify or the browser extension, which a web page can't have
   (document.head||document.documentElement).appendChild(st) }
 window.pywebview={api:new Proxy(API,{get:(t,k)=>k in t?t[k]:async()=>({})})};
 window.addEventListener("message",e=>{ if(e.source!==parent) return; const d=e.data||{}; if(d.type==="search"){ const q=document.getElementById("q"); if(q&&window.search){ q.value=d.q; window.search() } return } if(d.type==="theme"&&window.applyTheme){ try{ applyTheme(d.id); cfg.theme=d.id }catch(_){} } });
