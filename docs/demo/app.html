@@ -142,7 +142,51 @@ input::placeholder{color:var(--muted)}
 
 /* the Discord-style preview */
 .mt{font-size:17px;font-weight:700;line-height:1.3;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ms{color:var(--discord-text);height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#mset .row-set{border-bottom:1px solid var(--border)}#mset .row-set:last-child{border-bottom:0}#mset .seg button{padding:5px 11px}#mset input.url{width:100%;height:36px;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:0 12px;outline:0;margin:2px 0 8px}#mset input.url:focus{border-color:var(--accent-on)}
+#mset input.url{width:100%;height:36px;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:0 12px;outline:0;margin-top:8px}#mset input.url:focus{border-color:var(--accent-on)}
+/* music tab */
+#orbs{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;background:none;border-radius:0;cursor:default}
+#page-music.on{display:flex;flex-direction:column;gap:12px}
+#mchange[hidden]{display:none}
+.mmain{flex:1;display:flex;gap:16px;min-height:0}
+.mleft{flex:1;gap:10px}.mside{width:262px;flex:none;gap:10px}
+.mbar{display:flex;align-items:center;gap:12px;height:62px;padding:0 12px;flex:none;background:var(--frame);border:1px solid var(--border);border-radius:12px}
+.mbar .cover{width:36px;height:36px;border-radius:8px}.mbar .cover .letter{font-size:16px}
+.mnow{width:170px;flex:none;min-width:0}.mbar .mt{font-size:13.5px;margin:0;line-height:1.25}.mbar .ms{height:16px;font-size:11.5px;color:var(--muted)}
+.mpl{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:0}.mpl .mprog{width:100%;flex:none}
+.mctl{display:flex;align-items:center;gap:6px;flex:none}
+.mctl button{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--soft);background:none;border:0;padding:0;cursor:pointer}
+.mctl button svg{width:14px;height:14px;fill:currentColor;stroke:none}
+.mctl button:hover:not(:disabled){background:var(--neutral);color:var(--text)}
+.mctl #mplay{color:var(--text)}.mctl button:disabled{opacity:.4;cursor:default}
+.mprog{flex:1;min-width:0;display:flex;align-items:center;gap:10px}.mprog.off{visibility:hidden}
+.tm{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:30px}.tm:last-child{text-align:right}
+.mbarline{flex:1;height:4px;border-radius:2px;background:var(--neutral);position:relative;overflow:hidden}
+.mbarline i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:var(--accent)}.mprog.paused .mbarline i{opacity:.45}
+#msites{display:flex}#msites button{flex:1;padding:6px 12px}
+.sec{gap:12px}.sec .mnote{flex:1;color:var(--muted);font-size:12px;min-width:0}.sec .mtg[hidden],.sec .q[hidden]{display:none}.sec .q{margin-left:-8px}
+.mpanel{background:var(--frame);border:1px solid var(--border);border-radius:14px}
+.mlpanel{flex:1;min-height:0;position:relative;overflow:hidden;--e:0;--b:0;--m:0;--h:0;--f:0;--p:0}
+.mlpanel.glow{border-color:color-mix(in srgb,var(--accent) calc(var(--e)*100%),var(--border));box-shadow:
+  0 0 calc(6px + 30px*var(--b)) calc(var(--b)*3px) color-mix(in srgb,var(--accent-on) calc(var(--b)*75%),transparent),
+  0 0 calc(4px + 22px*var(--m)) 0 color-mix(in srgb,var(--accent) calc(var(--m)*60%),transparent),
+  0 0 calc(2px + 14px*var(--h)) 0 color-mix(in srgb,var(--accent-hi) calc(var(--h)*60%),transparent),
+  inset 0 0 calc(34px*var(--f) + 18px*var(--p)) color-mix(in srgb,var(--accent) calc((var(--f) + var(--p)*.5)*40%),transparent)}
+.mlines{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:0 24px;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 52px,#000 calc(100% - 52px),transparent);mask-image:linear-gradient(transparent,#000 52px,#000 calc(100% - 52px),transparent)}
+.mlines[hidden]{display:none}.mlines::-webkit-scrollbar{display:none}.mlines::before,.mlines::after{content:"";flex:none;height:42%}
+.mlines p{margin:0;flex:none;font-size:21px;font-weight:700;line-height:1.3;color:var(--muted);opacity:.5;transition:color .25s,opacity .25s;user-select:text;-webkit-user-select:text}
+.mlines p.near{opacity:.8;color:var(--soft)}.mlines p.cur{opacity:1;color:var(--text)}.mlines p.brk{font-size:16px}
+.mmsg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);line-height:1.5;pointer-events:none}.mmsg:empty{display:none}
+.mpick{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px 14px 0;background:var(--frame)}.mpick[hidden]{display:none}.mpick .results{margin-top:10px}
+#mset{padding:0 14px;overflow-y:auto;min-height:0}
+.mrow{padding:10px 0;border-bottom:1px solid var(--border)}.mrow:last-child{border-bottom:0}
+.mrl{display:flex;align-items:center;justify-content:space-between;min-height:22px}.mrl span{font-weight:500}
+.mrl .q{width:24px;height:24px;margin-right:-4px}.mrl .q svg{width:16px;height:16px}
+.mrow small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35;margin-bottom:6px}
+.mrow .seg{display:flex;margin-top:6px}.mrow small+.seg{margin-top:0}.mrow .seg button{flex:1;padding:5px 4px;font-size:12px}
+.mtoggles{display:flex;align-items:center;gap:28px;height:40px;padding:0 4px;flex:none}
+.mtg{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:500;cursor:pointer}.mtg:focus-visible{outline:2px solid var(--accent-on);outline-offset:4px;border-radius:6px}
+.mtoggles .q{margin:0 0 0 -16px}
+#mglow{gap:8px;font-size:12.5px}#mglow .tg{width:30px;height:18px;border-radius:10px}#mglow .tg::after{top:3px;left:3px;width:12px;height:12px}#mglow .tg.on::after{transform:translateX(12px)}#mglow small{font-size:11.5px;font-weight:400;color:var(--muted)}
 .res.pick{cursor:pointer}.res .t small.pv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}.res .badge{font-size:10.5px;font-weight:600;color:var(--accent-on);flex:none}
 .mhint{color:var(--muted);padding:6px 2px;line-height:1.5}
 .sec{display:flex;align-items:center;justify-content:space-between;height:38px;flex:none}
@@ -506,6 +550,7 @@ button.dr{cursor:pointer}button.dr:hover{color:var(--text)}button.dr[hidden]{dis
 @keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}}
 .modal h2{margin-bottom:12px}
 .plist .empty{height:260px}
+.ignrow{display:flex;align-items:center;gap:10px;padding:5px 6px 5px 10px;border-radius:10px}.ignrow:hover{background:var(--neutral)}.ignrow span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ignrow .icon-btn{background:transparent}.ignrow .icon-btn:hover{background:var(--neutral-hi);color:var(--text)}
 .plist{height:300px;overflow-y:auto;margin-top:10px;padding-right:4px}
 .prow{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer;transition:background .12s}
 .prow:hover{background:var(--input)}
@@ -576,7 +621,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 
         <div class="col">
           <div class="sec"><h2>On Discord</h2>
-            <button class="pill" id="clear" type="button" title="Empty the preview. Use as presence brings the program back"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg><span>Clear</span></button></div>
+            <button class="pill" id="clear" type="button" title="Clear everything: the preview, the search and the program"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg><span>Clear</span></button></div>
           <div class="card" id="card" style="margin-top:4px">
             <div class="card-top"><span class="label">PLAYING A GAME</span><span class="chip" id="chip"></span></div>
             <div class="card-body">
@@ -615,30 +660,43 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
       </section>
 
       <section class="page" id="page-music">
-        <div class="col">
-          <div class="sec"><h2>Lyrics</h2></div>
-          <div class="row" style="margin-top:12px">
-            <label class="field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
-              <input id="mq" placeholder="Search lyrics" autocomplete="off" spellcheck="false"></label>
-            <button class="btn" id="mgo">Search</button>
-          </div>
-          <div class="results" id="mlyrics"></div>
-        </div>
-        <div class="col scroll">
-          <div class="sec"><h2>On Discord</h2><div class="seg" id="msites"></div></div>
-          <div class="card" id="mcard" style="margin-top:8px">
-            <div class="card-top"><span class="label" id="mlabel">LISTENING</span><span class="chip" id="mchip"></span></div>
-            <div class="card-body">
+        <div class="mmain">
+          <div class="col mleft">
+            <div class="mbar">
               <div class="cover" id="mcover"></div>
-              <div class="fields">
-                <div class="mt" id="mtitle"></div>
-                <div class="ms" id="martist"></div>
-                <div class="elapsed" id="mtime"></div>
+              <div class="mnow"><div class="mt" id="mtitle"></div><div class="ms" id="martist"></div></div>
+              <div class="mpl">
+              <div class="mctl" id="mctl">
+                <button type="button" id="mprev" data-c="prev" aria-label="Previous" disabled><svg viewBox="0 0 16 16"><path d="M3.5 3h1.7v10H3.5zM13 3.2v9.6L6 8z"/></svg></button>
+                <button type="button" id="mplay" data-c="play" aria-label="Play" disabled></button>
+                <button type="button" id="mnext" data-c="next" aria-label="Next" disabled><svg viewBox="0 0 16 16"><path d="M10.8 3h1.7v10h-1.7zM3 3.2v9.6L10 8z"/></svg></button>
+              </div>
+              <div class="mprog" id="mprog"><span class="tm" id="mpos"></span><div class="mbarline"><i id="mfill"></i></div><span class="tm" id="mdur"></span></div>
+              </div>
+            </div>
+            <div class="sec"><h2>Lyrics</h2><span class="mnote" id="mnote"></span>
+              <button class="mtg" id="mglow" type="button" role="switch" aria-checked="false" title="Makes the border glow with the music" hidden><span class="tg"></span>Glow<small>(experimental)</small></button>
+              <button class="q" id="mglowq" type="button" data-help="h-music" aria-label="About the glow" title="About the glow" hidden><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button>
+              <button class="btn sm ghost" id="mchange" type="button" hidden>Change</button></div>
+            <div class="mpanel mlpanel" id="mlpanel">
+              <div class="mlines" id="mlines"></div>
+              <div class="mmsg" id="mmsg"></div>
+              <div class="mpick" id="mpick" hidden>
+                <div class="row">
+                  <label class="field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+                    <input id="mq" placeholder="Search lyrics" autocomplete="off" spellcheck="false"></label>
+                  <button class="btn" id="mgo" type="button">Search</button>
+                </div>
+                <div class="results" id="mlyrics"></div>
               </div>
             </div>
           </div>
-          <div id="mset" style="margin-top:14px"></div>
+          <div class="col mside">
+            <div class="seg" id="msites"></div>
+            <div class="mpanel" id="mset"></div>
+          </div>
         </div>
+        <div class="mtoggles" id="mtoggles"></div>
       </section>
 
       <section class="page" id="page-apps">
@@ -665,7 +723,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 
       <section class="page help" id="page-help">
         <div class="col scroll">
-          <button class="backbtn" id="helpback" type="button" hidden><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg>Back to Settings</button>
+          <button class="backbtn" id="helpback" type="button" hidden><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg><span id="helpbacktxt">Back to Settings</span></button>
           <label class="field" id="helpsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
             <input id="hq" placeholder="Search help" autocomplete="off" spellcheck="false"></label>
           <details class="acc" id="h-start" open><summary><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg>Get started<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><ol><li>Search a game or pick a running program.</li><li>Press Start.</li></ol><p>“Clear” empties the preview. “Use as presence” brings the program back.</p><p>Optional: to use your own Discord application, add its ID in Settings, under System. Create one at <a data-url="https://discord.com/developers/applications">discord.com/developers/applications</a>.</p></div></details>
@@ -674,8 +732,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
           <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M8 1.5l5 2v4c0 3-2 5.5-5 7-3-1.5-5-4-5-7v-4z"/><path d="M5.8 8l1.6 1.6L10.4 6.6"/></svg>Discord's own game<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>When Discord already knows the game, “Show as Discord's own game” makes your presence look like the real one: Discord's name and icon, and a click on the name opens the game's page in Discord, if it has one. The title, icon and links come from Discord then. The two lines under the title and the timer stay yours.</p><p>It only works for games on Discord's list. If you are really playing it, Discord may also show it by itself: turn off its game detection for that game, or you'll see it twice.</p></div></details>
           <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M4 2.5h8v11L8 10.5l-4 3z"/></svg>Saved apps<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>“Save to My apps” saves the current title, icon and program. Saved apps start the presence by themselves when the program opens, and stop when it closes. Stopping by hand keeps it off until the program is closed and opened again.</p></div></details>
           <details class="acc"><summary><svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg>My Games<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Games you started, saved or added with “Add to My Games” (with a program chosen) show up here, with the time you've played. Play launches the game, and shows it on Discord if it is a saved app. Hover a game's card for the pencil, to rename it, and the banner buttons, to change the banner or zoom and move it. Click a game's title, here or in the search results, to see its store page info: description, trailers, screenshots, ratings and details. If Discord is closed, the presence starts when it opens. With several games open, closing the one on Discord brings back the previous one.</p></div></details>
+          <details class="acc" id="h-music"><summary><svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg>Music<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Shows the song you play on Spotify or SoundCloud in your Discord status. Pick the site at the top: everything below it applies to that site.</p><p>The buttons next to the song go to the previous song, pause or play, and go to the next one. They work on the Spotify app, and on a Spotify or SoundCloud page in your browser through the extension (version 1.1 or newer, on a tab that has played something).</p><p><b>Lyrics</b> follow the song as it plays. They come from LRCLIB, which receives the title and artist while this tab is open. “Change” picks other lyrics or searches by hand, and “No lyrics” turns them off for that song.</p><p><b>Status shows</b> is what your Discord status says: the title, the artist, the current line of the lyrics, or just the site's name. <b>When no lyrics</b> is what it says in intros and breaks, or when none match: ♪♪♪, the title or the name.</p><p><b>Cover</b> is the image on your card: the song's, the playlist's when it plays from one, or your own link. <b>Shows as</b> is the “Listening to” or “Watching” before the name.</p><p><b>Glow</b> makes the border of the lyrics glow with the music: the bass, the middle and the treble light it differently, it pulses on the beat, dims in quiet parts and flares on a drop. In quiet, slow parts soft orbs also float up through the app, and when nothing is playing nothing shows. It listens to the sound your PC plays, only while this tab is open, and nothing is recorded or saved.</p><p><b>Show on Discord</b> turns the site on or off. <b>Button</b> adds a “Listen on” button for others to open the song; you don't see it. <b>Clean titles</b> removes extras like “(Official Video)” or “[Lyrics]”, and turns “Artist - Song” uploads into the song by that artist. Titles are written in many ways, so it isn't perfect.</p></div></details>
           <details class="acc" id="h-spotify"><summary><svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg>Spotify app<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Turn on “Show what I play” in Settings to show the song playing in the Spotify desktop app. “Lyrics in the status” shows the synced lyrics.</p><p>Optional, for the exact cover right away (needs Spotify Premium on the account that creates it):</p><ol><li>Open the <a data-url="https://developer.spotify.com/dashboard">Spotify Developer Dashboard</a> and create an app. Any name works. For the redirect URI use http://127.0.0.1:3000/callback (it is never used).</li><li>Open the app's Settings and copy the Client ID and the Client Secret.</li><li>Paste both in Settings, under Spotify.</li></ol><p><a data-go="spotify">Open them in Settings</a></p><p>Without them the cover is found through ImgBB, or by search.</p></div></details>
-          <details class="acc" id="h-notify"><summary><svg viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 018 0v4l1 1.5H3zM6.5 14a1.7 1.7 0 003 0"/></svg>Game notification<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>When a program that is a game in Steam, GOG, VNDB or DLsite has been open for a moment, a notification offers to add it to My Games, with its banner and icon. It stays for 10 seconds. If a full-screen game hides it, it waits until you can see it.</p><p>“Never for this program” stops it asking about that program. “Clear list”, in Settings, brings them all back. To find the game, the program's name is searched in those stores. Turn it off with “Offer to add games I play”. <a data-go="presence">Open it in Settings</a></p></div></details>
+          <details class="acc" id="h-notify"><summary><svg viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 018 0v4l1 1.5H3zM6.5 14a1.7 1.7 0 003 0"/></svg>Game notification<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Off until you turn it on with “Offer to add games I play”. Then, when a program that is a game in Steam, GOG, VNDB or DLsite has been open for a moment, a notification offers to add it to My Games, with its banner and icon. It stays for 10 seconds. If a full-screen game hides it, it waits until you can see it.</p><p>“Never for this program” stops it asking about that program. “View list”, in Settings, brings them back one by one or all at once. To find the game, the program's name and window title are searched in those stores. <a data-go="presence">Open it in Settings</a></p></div></details>
           <details class="acc" id="h-bg"><summary><svg viewBox="0 0 16 16"><path d="M2.5 8h11M8 2.5v11"/></svg>Background<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Set “When the window closes” to Tray to keep ANY-PRESENCE running. Open it again from the tray icon.</p></div></details>
           <details class="acc" id="h-problems"><summary><svg viewBox="0 0 16 16"><path d="M8 2l6.5 11.5h-13zM8 6.5v3"/></svg>Problems<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>No presence in Discord: Discord must be open and Activity Status on in Discord's settings.</p><p>Slow searches or uploads: try Connection → IPv4 in Settings.</p></div></details>
           <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z"/></svg>Terms &amp; Privacy<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>What the app contacts, what stays on your PC, and the terms of use. <a data-url="https://ih3l.github.io/ANY-PRESENCE-releases/terms.html">Read the Terms &amp; Privacy</a></p></div></details>
@@ -691,7 +750,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
             <div class="switch" data-set="auto_stop" data-icon="power" data-label="Stop when the program closes"></div>
             <div class="switch" data-set="auto_detect" data-icon="radar" data-label="Start when a saved app runs"></div>
             <div class="switch" data-set="detect_games" data-icon="bell" data-label="Offer to add games I play"></div>
-            <div class="row-set"><span id="ignlabel">No ignored programs</span><button class="btn sm ghost" id="clrign" type="button">Clear list</button><button class="q" type="button" data-help="h-notify" aria-label="About the notification" title="About the notification"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button></div>
+            <div class="row-set"><span id="ignlabel">No ignored programs</span><button class="btn sm ghost" id="viewign" type="button">View list</button><button class="q" type="button" data-help="h-notify" aria-label="About the notification" title="About the notification"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg></button></div>
           </div></details>
           <details class="sg" data-sg="spotify"><summary><span class="sgi"><svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg></span><span class="sgt">Spotify</span><span class="sgs" id="st-spotify"></span><svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="sgb">
             <div class="switch" data-set="desktop_spotify" data-icon="note" data-label="Show what I play"></div>
@@ -725,6 +784,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
         </div>
       </section>
     </main>
+    <canvas id="orbs" aria-hidden="true"></canvas>
   </div>
 </div>
 
@@ -809,6 +869,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 </div></div>
 
 <!-- update -->
+<!-- ignored programs -->
+<div class="overlay" id="ignmodal"><div class="modal" style="width:420px">
+  <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">Ignored programs</h2><button class="icon-btn" id="ignx" aria-label="Close" title="Close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div class="plist" id="ignlist" style="height:auto;max-height:300px;margin-top:0"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" id="ignall">Clear all</button><button class="btn" id="igndone">Done</button></div>
+</div></div>
+
 <div class="overlay" id="updmodal"><div class="modal" style="width:420px">
   <div class="row" style="margin-bottom:10px"><h2 style="margin:0;flex:1" id="uptitle">Update available</h2><span class="chip" id="upchip" hidden></span></div>
   <p id="upwhy" style="color:var(--soft);margin-bottom:10px" hidden></p>
@@ -885,11 +952,13 @@ function payload(){
   const src=iconSource();
   return {title:$("#title").value.trim() || (S.selected&&S.selected.title) || (S.cleared?"":programTitle()),
           icon:coverUrl() || null, extra:$("#extra").value.trim() || null,
-          exe:(S.program && S.program.exe) || null, banner:(S.selected && S.selected.banner) || null, ref:(S.selected && S.selected.ref) || null, proc:(S.program && S.program.name) || null,
+          exe:(S.program && S.program.exe) || null, banner:(S.selected && S.selected.banner) || null, ref:(S.selected && S.selected.ref) || null, proc:pid(S.program),
           launch:(!(S.program && S.program.exe) && S.selected && S.selected.launch) || null,
           discord:(S.discordOn&&S.dmatch&&S.dmatch.id)||null,
           buttons:S.discordOn?[]:S.buttons.filter(b=>b.label.trim()&&/^https?:\/\//i.test(b.url.trim())).map(b=>({label:b.label.trim(),url:b.url.trim()}))};
 }
+const pbase=p=>String(p||"").split(/[\\/]/).pop();  // the file name of a program id (its full path)
+const pid=pr=>(pr&&(/^([A-Za-z]:[\\/]|\\\\)/.test(pr.exe||"")?pr.exe:pr.name))||null;  // what tells programs apart: the full path, so two Game.exe aren't one game
 function el(tag, cls, html){const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e}
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -906,7 +975,7 @@ function differs(e,kind,name){ // has the card changed since this entry was save
   return !(same(p.title,e.title)&&same(p.extra,e.extra)&&same(p.discord,e.discord)&&JSON.stringify(p.buttons)===JSON.stringify(e.buttons||[])&&icon);
 }
 function updateKeep(){
-  const name=(S.program&&S.program.name||"").toLowerCase(), has=!!name, titled=!!payload().title;
+  const name=(pid(S.program)||"").toLowerCase(), has=!!name, titled=!!payload().title;
   const game=has&&(S.cfg.recent||[]).find(r=>(r.proc||r.key||"").toLowerCase()===name);
   const app=has&&(S.cfg.apps||[]).find(a=>(a.proc||"").toLowerCase()===name);
   const gUp=!!game&&differs(game,"g",name), aUp=!!app&&differs(app,"a",name);
@@ -922,7 +991,7 @@ function updateKeep(){
 }
 function syncEnabled(){ // every button is always there; it only works when it can
   const p=payload(), has=!!S.program, titled=!!p.title;
-  $("#clear").disabled=!titled&&!$("#iconurl").value.trim()&&!$("#extra").value.trim()&&!S.selected&&!S.buttons.length;
+  $("#clear").disabled=!titled&&!$("#iconurl").value.trim()&&!$("#extra").value.trim()&&!S.selected&&!S.buttons.length&&!S.program&&!$("#q").value.trim();
   $("#useprog").disabled=$("#clearprog").disabled=!has;
   $("#useprog").title=has?"Fill the preview with this program again":"Pick a program first";
   $("#clearprog").title=has?"Take the program off":"No program to remove";
@@ -992,15 +1061,21 @@ function renderCard(){
 }
 function letter(){return el("span","letter",esc(($("#title").value.trim()||"?")[0].toUpperCase()))}
 function flash(){const c=$("#card");c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")}
+let elapsedTimer=0;
+function syncElapsedTimer(){
+  const live=windowAppVisible&&!document.hidden&&$("#page-presence").classList.contains("on")&&!!(S.cfg&&S.cfg.show_timer)&&!!S.running;
+  if(live&&!elapsedTimer) elapsedTimer=setTimeout(()=>{elapsedTimer=0;renderElapsed()},1000);
+  else if(!live&&elapsedTimer){clearTimeout(elapsedTimer);elapsedTimer=0}
+}
 function renderElapsed(){
   if(lastRun!==S.running){ lastRun=S.running; syncEnabled() }
   const e=$("#elapsed");
-  if(!S.cfg.show_timer){e.textContent="";return}
+  if(!S.cfg.show_timer){e.textContent="";syncElapsedTimer();return}
   const s = S.running && S.startedAt ? Math.max(0, Math.floor(Date.now()/1000 - S.startedAt)) : 0;
   const p=n=>String(n).padStart(2,"0");
   e.textContent = `${p(Math.floor(s/3600))}:${p(Math.floor(s%3600/60))}:${p(s%60)} elapsed`;
+  syncElapsedTimer();
 }
-setInterval(renderElapsed, 1000);
 
 /* ---------- search ---------- */
 const EMPTY = '<div class="empty"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg></div>';
@@ -1041,17 +1116,18 @@ function select(res){
   $("#title").value=res.title; $("#iconurl").value=keeping()?"":(res.icon||""); $("#extra").value="";
   renderCard(); flash();
 }
-function clearSelection(){ // empties the whole card; the program stays in its box, "Use as presence" brings it back
+function clearSelection(){ // empties everything: the card, the search and its results, and the program
   resetDiscord(); S.cleared=true; S.selected=null; S.iconEdit=null; S.buttons=[]; S.btnAuto=false;
   $("#title").value=""; $("#iconurl").value=""; $("#extra").value="";
-  $$(".res").forEach(r=>r.classList.remove("sel"));
-  renderCard();
+  searchSeq++; $("#q").value=""; $("#qclear").hidden=true; $("#results").innerHTML=EMPTY; status("");
+  S.program=null; api().set_program(null); S.keepIcon=null;
+  renderProgram(); renderCard();
 }
 
 /* ---------- program ---------- */
 async function setProgram(p, autoSearch=false){
   S.keepIcon=null; S.cleared=false;
-  p.clean = await api().set_program(p.name);
+  p.clean = await api().set_program(pid(p));
   p.icon = p.exe ? (iconCache[p.exe] ?? (iconCache[p.exe] = await api().program_icon(p.exe))) : null;
   S.program=p; renderProgram();
   if(keeping() && S.selected && $("#iconurl").value.trim()===(S.selected.icon||"")) $("#iconurl").value=""; // the setting is on: the program's icon wins here too
@@ -1219,7 +1295,7 @@ async function showActive(d){
   $("#title").value=d.title||""; $("#iconurl").value=d.icon||""; $("#extra").value=d.extra||"";
   if(d.proc){
     const icon=d.exe?(iconCache[d.exe]??(iconCache[d.exe]=await api().program_icon(d.exe))):null;
-    S.program={name:d.proc,exe:d.exe||null,title:"",clean:d.title,icon}; renderProgram();
+    S.program={name:pbase(d.proc),exe:d.exe||(pbase(d.proc)!==d.proc?d.proc:null),title:"",clean:d.title,icon}; renderProgram();
   }
   renderCard(); renderElapsed(); flash();
 }
@@ -1290,13 +1366,27 @@ function recentButton(r,cls){
   b.onclick=()=>playRecent(r,b); return b;
 }
 async function pollRunning(){
-  if(!$("#page-recent").classList.contains("on")) return;
+  if(!$("#page-recent").classList.contains("on")||document.hidden||!apiReady()) return;
   try{ const k=await api().running_recent(); const now=new Set(k);
     if(now.size!==runKeys.size||[...now].some(x=>!runKeys.has(x))){ runKeys=now; renderRecent() } }catch(e){}
 }
-setInterval(pollRunning,3000);
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ pollRunning(); refreshRecent() } }); // coming back from the tray
-window.addEventListener("focus",()=>{ pollRunning(); refreshRecent() });
+let runningPollTimer=0;
+function syncRunningPoll(immediate=false){
+  const live=windowAppVisible&&!document.hidden&&$("#page-recent").classList.contains("on");
+  if(!live){if(runningPollTimer){clearTimeout(runningPollTimer);runningPollTimer=0}return}
+  if(immediate) pollRunning();
+  if(!runningPollTimer) runningPollTimer=setTimeout(async()=>{runningPollTimer=0;await pollRunning();syncRunningPoll()},3000);
+}
+document.addEventListener("visibilitychange",()=>{
+  windowAppVisible=!document.hidden;
+  if(!document.hidden){
+    pollRunning(); refreshRecent();
+    syncRunningPoll(); syncMusicTimers(); syncGlowActivity(); syncElapsedTimer();
+  } else {
+    syncRunningPoll(); syncMusicTimers(); syncGlowActivity(); syncElapsedTimer();
+  }
+}); // coming back from the tray
+window.addEventListener("focus",()=>{ windowAppVisible=true; pollRunning(); refreshRecent(); syncRunningPoll(); syncMusicTimers(); syncGlowActivity(); syncElapsedTimer() });
 function playedText(r,short){
   const sec=r.played||0; if(sec<60) return "";
   const h=sec/3600, t=h<1?`${Math.floor(sec/60)} min`:`${h<10?h.toFixed(1).replace(/\.0$/,""):Math.round(h)} h`;
@@ -1768,6 +1858,7 @@ window.onBackend=(ev,data)=>{
   else if(ev==="banner_options"){ if($("#bnmodal").classList.contains("on") && bnGame && data.key===bnGame.key){ data.options.forEach(addBanner); if(data.done) bnFinish() } }
   else if(ev==="pending_started"){S.running=true;S.startedAt=data.started_at;showActive(data);status(`Discord opened. ${data.title}: presence active`,"live")}
   else if(ev==="banner_ready"){setBanner(data.url,data.data)}
+  else if(ev==="window_visibility"){windowAppVisible=!!data;syncRunningPoll();syncMusicTimers();syncGlowActivity();syncElapsedTimer()}
   else if(ev==="running"){runKeys=new Set(data); if($("#page-recent").classList.contains("on")) renderRecent()}
   else if(ev==="detect_ignored"){S.cfg.detect_ignored=data; if($("#page-settings").classList.contains("on")) renderSettings()}
   else if(ev==="recent"){S.cfg.recent=data; updateKeep(); if($("#page-recent").classList.contains("on")) renderRecent()}
@@ -1781,18 +1872,18 @@ $("#start").onclick=start; $("#update").onclick=update; $("#stop").onclick=stop;
 async function saveApp(){
   if(!S.program){status("Pick a program first: Running or Browse.","err");return}
   const p=payload(); if(!p.title){status("Pick a result or a program first.","err");return}
-  const entry={proc:S.program.name,exe:S.program.exe||"",title:p.title,icon:p.icon,extra:p.extra,buttons:p.buttons,banner:p.banner,ref:p.ref,discord:p.discord};
+  const entry={proc:pid(S.program),exe:S.program.exe||"",title:p.title,icon:p.icon,extra:p.extra,buttons:p.buttons,banner:p.banner,ref:p.ref,discord:p.discord};
   const base=iconSource(); if(!base.startsWith("data:") && S.iconEdit && S.iconEdit.src===base){entry.icon_src=base; entry.icon_crop=S.iconEdit.view}
   const r=await api().save_app(entry);
   if(r.error){status(r.error,"err");return}
-  kept["a"+S.program.name.toLowerCase()]=p.icon; S.cfg.apps=r.apps; updateKeep(); status(`${r.verb} “${p.title}”.`);
+  kept["a"+pid(S.program).toLowerCase()]=p.icon; S.cfg.apps=r.apps; updateKeep(); status(`${r.verb} “${p.title}”.`);
 }
 async function addGame(){
   if(!S.program){status("Pick a program first: Running or Browse.","err");return}
   const p=payload(); if(!p.title){status("Pick a result or a program first.","err");return}
   const r=await api().add_recent(p);
   if(r.error){status(r.error,"err");return}
-  kept["g"+S.program.name.toLowerCase()]=p.icon;
+  kept["g"+pid(S.program).toLowerCase()]=p.icon;
   S.cfg.recent=r.recent; updateKeep(); if($("#page-recent").classList.contains("on")) renderRecent();
   status(r.added?`Added “${p.title}” to My Games.`:`Updated “${p.title}” in My Games.`);
 }
@@ -1805,7 +1896,7 @@ function renderApps(){
     const ai=el("div","ai",esc((a.title||"?")[0].toUpperCase()));
     if(a.icon){const img=el("img"); img.referrerPolicy="no-referrer"; img.src=a.icon; img.onerror=()=>{img.remove(); exeIcon(a,ai)}; ai.textContent=""; ai.append(img)}
     else exeIcon(a,ai);
-    const t=el("div","t",`<b>${esc(a.title)}</b><small>${esc(a.proc)}</small>`);
+    const t=el("div","t",`<b>${esc(a.title)}</b><small>${esc(pbase(a.proc))}</small>`);
     const tg=el("span","tg"+(a.enabled===false?"":" on")); tg.onclick=()=>{a.enabled=a.enabled===false; api().toggle_app(a.proc,a.enabled); tg.classList.toggle("on",a.enabled); row.classList.toggle("off",!a.enabled)};
     const ed=el("button","btn sm ghost","Edit"); ed.onclick=()=>editApp(a);
     const del=el("button","icon-btn",'<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>'); del.setAttribute("aria-label","Remove"); del.onclick=async()=>{S.cfg.apps=await api().delete_app(a.proc); renderApps()};
@@ -1827,7 +1918,7 @@ async function editApp(a){
   $("#title").value=a.title; $("#iconurl").value=src; $("#extra").value=a.extra||"";
   showTab("presence");
   $("#q").value=a.title; $("#qclear").hidden=false; // the search shows the saved name, not the program's file name
-  await setProgram({name:a.proc,exe:a.exe||null,title:""});
+  await setProgram({name:pbase(a.proc),exe:a.exe||(pbase(a.proc)!==a.proc?a.proc:null),title:""});
   S.keepIcon=a.exe ? !a.icon : null; // a saved app without a picture uses the program's icon
   $("#title").value=a.title; renderCard(); flash();
   status(`Loaded “${a.title}”.`);
@@ -1980,12 +2071,18 @@ renderThemes();
 
 /* ---------- settings + tabs ---------- */
 function showTab(name){
-  if(name==="music"){ M.picked=null; M.sig=""; musicPoll() }
+  if(name==="music"){ M.picked=null; M.sig=""; M.ssig=""; M.picking=false }
   if(name==="apps") renderApps();
-  if(name==="recent"){ renderRecent(); pollRunning(); refreshRecent() }
+  if(name==="recent") renderRecent();
   $("#helpback").hidden=true;
   $$(".rail-btn[data-tab]").forEach(t=>t.classList.toggle("on",t.dataset.tab===name));
   $$(".page").forEach(p=>p.classList.toggle("on",p.id==="page-"+name));
+  if(name==="music"){musicPoll();musicTick();syncMusicTimers()}
+  else syncMusicTimers();
+  if(name==="recent"){pollRunning();refreshRecent();syncRunningPoll()}
+  else syncRunningPoll();
+  if(name==="presence") renderElapsed(); else syncElapsedTimer();
+  syncGlowActivity();
 }
 $$(".rail-btn[data-tab]").forEach(t=>t.onclick=()=>showTab(t.dataset.tab));
 $$("a[data-url]").forEach(a=>a.onclick=e=>{e.preventDefault(); api().open_link(a.dataset.url)});
@@ -2012,16 +2109,18 @@ function openHelp(id){ // the "?" icons: open Help on the matching section
   const hq=$("#hq"); if(hq.value){ hq.value=""; hq.oninput({target:hq}) }
   const accs=$$("#page-help .acc"); accs.forEach(a=>a.open=a.id===id);
   const t=$("#"+id); if(t){ t.scrollIntoView({block:"start"}); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash") }
+  $("#helpbacktxt").textContent=S.helpFrom==="music"?"Back to Music":"Back to Settings";
   $("#helpback").hidden=false;
 }
+$$("#page-help .acc").forEach(a=>a.addEventListener("animationend",()=>a.classList.remove("flash")));
 function openSetting(key){ // the links in Help: back to the matching section of Settings
   showTab("settings");
   const d=$(`.sg[data-sg=${key}]`); if(d){ d.open=true; d.scrollIntoView({block:"nearest"}) }
 }
 $$(".sg").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open) setTimeout(()=>d.scrollIntoView({block:"nearest",behavior:"smooth"}),30) }));
-$$(".q[data-help]").forEach(b=>b.onclick=()=>{ const g=b.closest(".sg"); S.setFrom=g?g.dataset.sg:null; openHelp(b.dataset.help) });
+$$(".q[data-help]").forEach(b=>b.onclick=()=>{ if(b.closest("#page-music")) return; const g=b.closest(".sg"); S.setFrom=g?g.dataset.sg:null; S.helpFrom="settings"; openHelp(b.dataset.help) });
 $$("a[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault(); openSetting(a.dataset.go)});
-$("#helpback").onclick=()=>openSetting(S.setFrom);
+$("#helpback").onclick=()=>S.helpFrom==="music"?showTab("music"):openSetting(S.setFrom);
 function switchRow(row, icon, label){
   row.innerHTML=`<span class="lead">${iconHTML(icon)}</span><span class="lbl">${esc(label)}</span><span class="tg"></span>`;
 }
@@ -2044,7 +2143,7 @@ function renderSettings(){
   }
   box.querySelectorAll(".srcchip").forEach(b=>{ const on=!!S.cfg.sources[b.dataset.key]; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on) });
   const ign=(S.cfg.detect_ignored||[]).length;
-  $("#ignlabel").textContent=ign?`${ign} ignored program${ign>1?"s":""}`:"No ignored programs"; $("#clrign").disabled=!ign;
+  $("#ignlabel").textContent=ign?`${ign} ignored program${ign>1?"s":""}`:"No ignored programs"; $("#viewign").disabled=!ign; if($("#ignmodal").classList.contains("on")) renderIgn();
   $("#startuprow").hidden=!S.cfg.startup_available;
   $$("#closeseg button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.cfg.close_action));
   $("#traybtn").disabled=!S.cfg.tray_available;
@@ -2059,7 +2158,20 @@ $$(".switch[data-set]").forEach(s=>s.onclick=async()=>{
   const r=await api().set_setting(k,S.cfg[k]);
   if(r && r.error){S.cfg[k]=!S.cfg[k]; renderSettings(); status(r.error,"err")}
 });
-$("#clrign").onclick=async()=>{ S.cfg.detect_ignored=await api().clear_detect_ignored(); renderSettings() };
+function renderIgn(){
+  const list=S.cfg.detect_ignored||[], box=$("#ignlist");
+  if(!list.length){ $("#ignmodal").classList.remove("on"); return }
+  box.innerHTML="";
+  list.forEach(n=>{
+    const r=el("div","ignrow"); const sp=el("span","",esc(pbase(n))); sp.title=n; r.append(sp);
+    const b=el("button","icon-btn",'<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>'); b.type="button"; b.title="Stop ignoring"; b.setAttribute("aria-label","Stop ignoring "+n);
+    b.onclick=async()=>{ S.cfg.detect_ignored=await api().remove_detect_ignored(n); renderSettings() };
+    r.append(b); box.append(r);
+  });
+}
+$("#viewign").onclick=()=>{ if(!(S.cfg.detect_ignored||[]).length) return; $("#ignmodal").classList.add("on"); renderIgn() };
+$("#ignx").onclick=$("#igndone").onclick=()=>$("#ignmodal").classList.remove("on");
+$("#ignall").onclick=async()=>{ S.cfg.detect_ignored=await api().clear_detect_ignored(); $("#ignmodal").classList.remove("on"); renderSettings() };
 $$("#netseg button").forEach(b=>b.onclick=()=>{S.cfg.network=b.dataset.v; api().set_setting("network",b.dataset.v); renderSettings()});
 $$("#closeseg button").forEach(b=>b.onclick=()=>{S.cfg.close_action=b.dataset.v; api().set_setting("close_action",b.dataset.v); renderSettings()});
 let keyTimer; $("#imgbbkey").oninput=e=>{clearTimeout(keyTimer); keyTimer=setTimeout(()=>{S.cfg.imgbb_key=e.target.value.trim(); api().set_setting("imgbb_key",S.cfg.imgbb_key); renderSettings()},300)};
@@ -2068,66 +2180,235 @@ let idTimer; $("#appid").oninput=e=>{clearTimeout(idTimer); idTimer=setTimeout((
 
 
 /* ---------- music ---------- */
-const M={picked:null,data:null,sig:"",lsig:"",busy:false};
+const M={picked:null,data:null,sig:"",lsig:"",busy:false,queued:null,lines:[],linesId:0,linesDone:true,lshape:"",idx:-2,pos:0,known:false,song:"",picking:false,settled:false,ssig:""};
 const mm=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const musicSite=()=>M.picked||(M.data&&M.data.now&&M.data.now.site)||"spotify";
+let musicPollTimer=0,musicTickTimer=0,windowAppVisible=true;
+function musicPageLive(){return windowAppVisible&&!document.hidden&&$("#page-music").classList.contains("on")}
+function scheduleMusicPoll(delay){
+  if(musicPollTimer||!musicPageLive()) return;
+  musicPollTimer=setTimeout(()=>{musicPollTimer=0;musicPoll()},delay==null?1000:delay);
+}
+function syncMusicTick(){
+  const n=M.data&&M.data.now;
+  const delay=musicPageLive()&&n&&n.playing&&n.start?(M.lines.length&&!$("#mlines").hidden?250:1000):0;
+  if(musicTickTimer){clearTimeout(musicTickTimer);musicTickTimer=0}
+  if(delay) musicTickTimer=setTimeout(()=>{musicTickTimer=0;musicTick();syncMusicTick()},delay);
+}
+function syncMusicTimers(){
+  syncMusicTick();
+  if(musicPageLive()){
+    if(!musicPollTimer&&!M.busy) scheduleMusicPoll(M.data&&M.data.now?(M.data.now.playing?1000:1500):2000);
+  }else if(musicPollTimer){clearTimeout(musicPollTimer);musicPollTimer=0}
+}
 async function musicPoll(req){
-  if(!$("#page-music").classList.contains("on")||!apiReady()||M.busy) return;
+  if(!musicPageLive()) return;
+  if(!apiReady()){scheduleMusicPoll(500);return}
+  if(M.busy){ if(req) M.queued=req; return }
+  if(musicPollTimer){clearTimeout(musicPollTimer);musicPollTimer=0}
   M.busy=true;
   try{ M.data=await api().music_now(req||{}); renderMusic() }catch(e){}
   M.busy=false;
+  if(M.queued){ const q=M.queued; M.queued=null; musicPoll(q) }
+  else scheduleMusicPoll(M.data&&M.data.now?(M.data.now.playing?1000:1500):2000);
 }
-setInterval(()=>musicPoll(),1000);
 const MSEG={
   status:(v)=>v?[["title","Title"],["artist","Episode"],["name","Name"]]:[["title","Title"],["artist","Artist"],["lyrics","Lyrics"],["name","Name"]],
   nolyrics:()=>[["notes","Notes"],["title","Title"],["name","Name"]],
   icon:(v)=>v?[["song","None"],["custom","Custom"]]:[["song","Song"],["playlist","Playlist"],["custom","Custom"]],
   kind:()=>[["listening","Listening"],["watching","Watching"]]
 };
+const QSVG='<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.5-1.2.9-1.2 1.7M8 11.5v.1"/></svg>';
+const qbtn=label=>`<button class="q" type="button" data-help="h-music" aria-label="${label}" title="${label}">${QSVG}</button>`;
 function renderMusic(){
   const d=M.data; if(!d) return;
   const site=musicSite(), s=d.sites[site]; if(!s) return;
-  const video=s.music===false;
-  $("#msites").innerHTML=Object.keys(d.sites).map(k=>`<button data-s="${k}" class="${k===site?"on":""}">${esc(d.sites[k].name)}</button>`).join("");
-  // the song playing, as Discord will show it
-  const n=d.now;
-  $("#mlabel").textContent=n?(d.sites[n.site].kind==="watching"?"WATCHING ":"LISTENING TO ")+d.sites[n.site].name.toUpperCase():"NOTHING PLAYING";
-  $("#mchip").textContent=n?(n.playing?"Playing":"Paused"):"";$("#mchip").hidden=!n;
+  const n=d.now, video=s.music===false, nm=n&&d.sites[n.site], canLyr=!!nm&&nm.music!==false;
+  const sk=n?n.site+"|"+n.title+"|"+n.artist:"";
+  if(sk!==M.song){ M.song=sk; M.pos=0; M.known=false; M.idx=-2; M.picking=false; M.linesId=0; M.lines=[]; M.linesDone=true; M.lshape=""; M.settled=false; M.lsig=""; $("#mq").value=""; ORB.list=[]; ORB.acc=0 }
+  // the song playing and the site being edited
+  const ss=JSON.stringify([Object.keys(d.sites).map(k=>d.sites[k].name),site]);
+  if(ss!==M.ssig){ M.ssig=ss; $("#msites").innerHTML=Object.keys(d.sites).map(k=>`<button data-s="${k}" class="${k===site?"on":""}">${esc(d.sites[k].name)}</button>`).join("") }
   const cs=n?(n.image||""):"";
-  if($("#mcover").dataset.src!==cs){$("#mcover").dataset.src=cs;$("#mcover").innerHTML=cs?`<img src="${esc(cs)}" referrerpolicy="no-referrer" alt="">`:`<span class="letter">${n?esc((n.title[0]||"?").toUpperCase()):"?"}</span>`}
-  $("#mtitle").textContent=n?n.title:"Title";$("#martist").textContent=n?n.artist:"";
-  $("#mtime").textContent=!n?"":!n.playing?"Paused":n.start&&n.duration?`${mm(Math.min(n.duration,Date.now()/1000-n.start))} / ${mm(n.duration)}`:"";
+  if($("#mcover").dataset.src!==cs||$("#mcover").dataset.l!==(n?n.title[0]||"?":"?")){$("#mcover").dataset.src=cs;$("#mcover").dataset.l=n?n.title[0]||"?":"?";$("#mcover").innerHTML=cs?`<img src="${esc(cs)}" referrerpolicy="no-referrer" alt="">`:`<span class="letter">${n?esc((n.title[0]||"?").toUpperCase()):"?"}</span>`}
+  $("#mtitle").textContent=n?n.title:"Nothing playing";$("#martist").textContent=n?n.artist:"";
+  $("#mprog").classList.toggle("paused",!!n&&!n.playing);
+  // previous / play-pause / next: always there, usable only when what plays can be reached
+  const ctl=!!d.control, pl=!!n&&!!n.playing;
+  const pb=$("#mplay"); if(pb.dataset.p!==String(pl)){ pb.dataset.p=String(pl); pb.innerHTML=pl?'<svg viewBox="0 0 16 16"><path d="M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z"/></svg>':'<svg viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></svg>' }
+  for(const [id,t] of [["mprev","Previous"],["mplay",pl?"Pause":"Play"],["mnext","Next"]]){ const b=$("#"+id); b.disabled=!ctl; b.setAttribute("aria-label",t); b.title=ctl?t:(n?"Update the browser extension to control this":"Nothing playing") }
   // the settings of that site
   const sig=JSON.stringify([site,s]);
   if(sig!==M.sig && !($("#mset").contains(document.activeElement)&&document.activeElement.tagName==="INPUT")){
     M.sig=sig;
     const seg=(k)=>`<div class="seg" data-k="${k}">${MSEG[k](video).map(([v,l])=>`<button data-v="${v}" class="${s[k]===v?"on":""}">${l}</button>`).join("")}</div>`;
-    const sw=(k,l)=>`<div class="switch" data-b="${k}"><span class="lbl">${l}</span><span class="tg ${s[k]?"on":""}"></span></div>`;
-    $("#mset").innerHTML=sw("on","Show on Discord")
-      +`<div class="row-set"><span>Status shows</span>${seg("status")}</div>`
-      +(s.status==="lyrics"&&!video?`<div class="row-set"><span>When no lyrics</span>${seg("nolyrics")}</div>`:"")
-      +`<div class="row-set"><span>Cover</span>${seg("icon")}</div>`
-      +(s.icon==="custom"?`<input class="url" id="murl" placeholder="Image URL (https)" spellcheck="false" autocomplete="off" value="${esc(s.icon_url||"")}">`:"")
-      +sw("button","Button")+(video?"":sw("clean","Clean titles"))
-      +`<div class="row-set"><span>Shows as</span>${seg("kind")}</div>`;
+    const row=(label,hint,ctrl,help)=>`<div class="mrow"><div class="mrl"><span>${label}</span>${help?qbtn(help):""}</div>${hint?`<small>${hint}</small>`:""}${ctrl}</div>`;
+    $("#mset").innerHTML=row("Status shows","What your Discord status says.",seg("status"),"About Status shows")
+      +(s.status==="lyrics"&&!video?row("When no lyrics","For intros, breaks and songs without any.",seg("nolyrics")):"")
+      +row("Cover","",seg("icon")+(s.icon==="custom"?`<input class="url" id="murl" placeholder="Image URL (https)" spellcheck="false" autocomplete="off" value="${esc(s.icon_url||"")}">`:""),"About the cover")
+      +row("Shows as",`Discord says “${s.kind==="watching"?"Watching":"Listening to"} ${esc(s.name)}”.`,seg("kind"));
+    const tg=(k,l,tip,help)=>`<button class="mtg" type="button" role="switch" aria-checked="${!!s[k]}" data-b="${k}" title="${esc(tip)}"><span class="tg ${s[k]?"on":""}"></span>${l}</button>${help?qbtn(help):""}`;
+    $("#mtoggles").innerHTML=tg("on","Show on Discord",`Show or hide ${s.name} on Discord.`)
+      +tg("button","Button",`Adds a “Listen on ${s.name}” button to your presence.`,"About the button")
+      +(video?"":tg("clean","Clean titles","Removes “(Official Video)” and similar from titles.","About clean titles"));
   }
-  // the lyrics found for the song
-  const L=d.lyrics, lbox=$("#mlyrics");
-  const lsig=JSON.stringify([n&&n.site,n&&n.title,L]);
+  // the lyrics of the song
+  const L=d.lyrics, using=canLyr&&L&&!L.loading&&L.using>0?L.using:0;
+  if(using!==M.linesId){
+    M.linesId=using; M.lines=[]; M.linesDone=!using; M.lshape=""; M.idx=-2; M.settled=false;
+    if(using){
+      const fin=r=>{ if(M.linesId!==using) return; M.lines=Array.isArray(r)?r:[]; M.linesDone=true; M.lshape=""; renderMusicLines() };
+      api().music_lines(using).then(fin).catch(()=>fin([]));
+    }
+  }
+  G.ok=!!d.glow_ok; G.on=G.ok&&!!d.glow;
+  $("#mglow").hidden=$("#mglowq").hidden=!G.ok; $("#mglow").setAttribute("aria-checked",G.on); $("#mglow .tg").classList.toggle("on",G.on);
+  syncGlowActivity();
+  const ch=$("#mchange"); ch.hidden=!canLyr; ch.textContent=M.picking?"Done":(using?"Change":"Find lyrics");
+  $("#mnote").textContent=using&&M.linesDone&&M.lines.length?"Synced · LRCLIB":"";
+  renderMusicLines();
+  // the lyrics to choose from
+  $("#mpick").hidden=!(M.picking&&canLyr);
+  const lbox=$("#mlyrics"), lsig=JSON.stringify([n&&n.site,n&&n.title,L]);
   if(lsig===M.lsig) return;
   M.lsig=lsig;
-  if(!n){lbox.innerHTML=EMPTY;return}
-  if(d.sites[n.site].music===false){lbox.innerHTML='<div class="mhint">No lyrics for this site.</div>';return}
-  if(!L||!L.song&&!L.loading){lbox.innerHTML='<div class="mhint">Set Status shows to Lyrics to find lyrics for this song.</div>';return}
-  if(L.loading){lbox.innerHTML='<div class="mhint">Looking for lyrics…</div>';return}
+  if(!canLyr||!L||L.loading){lbox.innerHTML='<div class="mhint">Looking for lyrics…</div>';return}
   const row=(id,t,sm,pv,mt)=>`<div class="res pick ${L.using===id?"sel":""}" data-id="${id}"><div class="t"><b>${esc(t)}</b><small>${esc(sm)}</small>${pv?`<small class="pv">${esc(pv)}</small>`:""}</div>${mt?'<span class="badge">Match</span>':""}</div>`;
   lbox.innerHTML=row(-1,"No lyrics","","",false)+L.options.map(o=>row(o.id,o.title,`${o.artist}${o.duration?" · "+mm(o.duration):""}`,o.preview,o.matched&&!L.chosen)).join("");
   if(!L.options.length) lbox.innerHTML+='<div class="mhint">No synced lyrics found. Try searching.</div>';
 }
+function musicMsg(){
+  const d=M.data, n=d.now, nm=n&&d.sites[n.site], L=d.lyrics;
+  return !n?"Play a song to see its lyrics.":!(nm&&nm.music!==false)?"No lyrics for this site.":(!L||L.loading)?"Looking for lyrics…"
+    :L.using===-1?(L.chosen?"Lyrics are off for this song.":L.options.length?"No exact match. Use “Find lyrics” to pick one.":"No synced lyrics found for this song.")
+    :!M.linesDone?"Looking for lyrics…":!M.lines.length?"No synced lyrics found for this song.":"";
+}
+function renderMusicLines(){
+  const box=$("#mlines"), L=M.lines, msg=M.data?musicMsg():"", show=!msg&&L.length>0;
+  $("#mmsg").textContent=msg;
+  const shape=show?M.linesId+"|"+L.length:"";
+  if(shape!==M.lshape){
+    M.lshape=shape; M.idx=-2; M.settled=false;
+    box.innerHTML=show?L.map((l,i)=>l[1]?`<p data-i="${i}">${esc(l[1])}</p>`:`<p class="brk" data-i="${i}">♪</p>`).join(""):"";
+    box.scrollTop=0;
+  }
+  box.hidden=!show;
+  musicTick();
+  syncMusicTick();
+}
+function musicTick(){
+  if(!$("#page-music").classList.contains("on")) return;
+  const d=M.data; if(!d) return;
+  const n=d.now, s=d.sites[musicSite()];
+  if(n&&n.playing&&n.start){ M.pos=Math.max(0,Date.now()/1000-n.start); M.known=true }
+  const dur=n&&n.duration;
+  $("#mprog").classList.toggle("off",!n||!dur||(!n.playing&&!M.known));
+  if(n&&dur){ const p=Math.min(dur,M.pos); $("#mpos").textContent=mm(p); $("#mdur").textContent=mm(dur); $("#mfill").style.width=(p/dur*100)+"%" }
+  const box=$("#mlines"), L=M.lines;
+  if(box.hidden||!L.length) return;
+  let lo=0,hi=L.length-1,idx=-1;
+  while(lo<=hi){ const mid=(lo+hi)>>1; if(L[mid][0]<=M.pos){idx=mid;lo=mid+1} else hi=mid-1 }
+  const ps=box.children;
+  if(idx!==M.idx){
+    M.idx=idx;
+    for(let i=0;i<ps.length;i++) ps[i].className=(L[i][1]?"":"brk ")+(i===idx?"cur":Math.abs(i-idx)===1?"near":"");
+    const el=idx>=0?ps[idx]:null;
+    box.scrollTo({top:el?el.offsetTop-box.clientHeight/2+el.offsetHeight/2:0,behavior:M.settled?"smooth":"auto"});
+    M.settled=true;
+  }
+}
+/* the glow: the border of the lyrics follows what the PC is playing (bass, middle, treble, beats, quiet parts and drops) */
+const G={ok:false,on:false,busy:false,t:{e:0,b:0,m:0,h:0,a:0},c:{e:0,b:0,m:0,h:0},slow:0,beat:-1,pulse:0,shown:false};
+let glowPollTimer=0,glowFrameId=0;
+function glowLive(){return G.on&&musicPageLive()&&apiReady()}
+function clearGlowVisuals(){
+  if(!G.shown) return;
+  G.shown=false;
+  const box=$("#mlpanel"); box.classList.remove("glow");
+  ["e","b","m","h","f","p"].forEach(k=>box.style.removeProperty("--"+k));
+  G.c={e:0,b:0,m:0,h:0}; G.t={e:0,b:0,m:0,h:0,a:0}; G.slow=0; G.beat=-1; G.pulse=0;
+  ORB.list=[]; ORB.vis=0; ORB.gate=0; ORB.beats=[];
+  const cv=$("#orbs"),g=cv.getContext("2d"); g.clearRect(0,0,cv.width,cv.height);
+}
+function scheduleGlowPoll(){
+  if(glowPollTimer||!glowLive()) return;
+  glowPollTimer=setTimeout(async()=>{
+    glowPollTimer=0;
+    if(!glowLive()) return;
+    if(!G.busy){
+      G.busy=true;
+      try{const v=await api().music_audio();if(v&&!v.err){G.t=v;if(G.beat!==v.beat){if(G.beat>=0){G.pulse=1;ORB.beats.push(performance.now())}G.beat=v.beat}}}catch(e){}
+      G.busy=false;
+    }
+    scheduleGlowPoll();
+  },60);
+}
+const ORB={list:[],acc:0,vis:0,gate:0,last:0,col:null,colAt:0,beats:[]};
+function orbFrame(now,calm,aud){
+  const cv=$("#orbs"), W=innerWidth, H=innerHeight, dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr) }
+  const dt=Math.min(.1,(now-(ORB.last||now))/1000); ORB.last=now;
+  ORB.vis+=(aud-ORB.vis)*(aud>ORB.vis?.02:.12);
+  if(now-ORB.colAt>1500){ const cs=getComputedStyle(document.documentElement); ORB.col=["--accent","--accent-hi","--accent-on"].map(v=>cs.getPropertyValue(v).trim()||"#f49ac2"); ORB.colAt=now }
+  const L=ORB.list;
+  if(ORB.vis<.02&&aud<.02){ L.length=0; ORB.acc=0 }  // silence: every orb goes, none are left to come back with the next song
+  const x=Math.max(0,Math.min(1,(calm-.45)/.3)); ORB.gate+=(x*x*(3-2*x)-ORB.gate)*(x>ORB.gate?.03:.1);
+  const show=ORB.vis*ORB.gate;
+  ORB.acc+=dt*2.2*show;
+  while(ORB.acc>=1&&L.length<40){ ORB.acc-=1;
+    L.push({x:Math.random()*W,y:H+14,r:2+Math.random()*3.5,vy:22+Math.random()*30,ph:Math.random()*6.28,fq:.25+Math.random()*.5,amp:8+Math.random()*16,c:ORB.col[(Math.random()*3)|0],age:0,life:(H+28)/(22+Math.random()*30)}) }
+  ORB.acc=Math.min(ORB.acc,1);
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  for(let i=L.length-1;i>=0;i--){ const o=L[i]; o.age+=dt; o.y-=o.vy*dt*(.7+calm*.5); o.x+=Math.sin(o.age*o.fq*2+o.ph)*o.amp*dt;
+    if(o.y<-20){ L.splice(i,1); continue }
+    const edge=Math.min(1,o.age/2.5,(o.y+20)/(H*.22)), a=.5*edge*ORB.vis;
+    if(a<.01) continue;
+    const gr=g.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r*2.6);
+    gr.addColorStop(0,o.c); gr.addColorStop(.35,o.c); gr.addColorStop(1,"transparent");
+    g.globalAlpha=a; g.fillStyle=gr; g.beginPath(); g.arc(o.x,o.y,o.r*2.6,0,6.283); g.fill() }
+  g.globalAlpha=1;
+  if(!L.length&&ORB.vis<.01) g.clearRect(0,0,W,H);
+}
+function glowFrame(now){
+  glowFrameId=0;
+  if(!glowLive()){clearGlowVisuals();return}
+  const box=$("#mlpanel"); G.shown=true; box.classList.add("glow");
+  const c=G.c,t=G.t;
+  for(const k of ["e","b","m","h"]) c[k]+=((t[k]||0)-c[k])*((t[k]||0)>c[k]?.5:.1);
+  G.slow+=(c.e-G.slow)*.015;
+  const flare=Math.min(1,Math.max(0,c.e-G.slow-.1)*2.4);
+  G.pulse*=.86;
+  const set=(k,v)=>box.style.setProperty("--"+k,v.toFixed(3));
+  set("e",c.e); set("b",c.b); set("m",c.m); set("h",c.h); set("f",flare); set("p",G.pulse);
+  const t0=performance.now(); ORB.beats=ORB.beats.filter(x=>t0-x<4000);
+  const slow=Math.max(0,1-ORB.beats.length/4/3);
+  const calm=Math.max(0,Math.min(1,1-c.e*1.2))*(.5+.5*slow);
+  const aud=Math.max(0,Math.min(1,((t.a||0)-.1)/.3));
+  orbFrame(t0,calm,aud);
+  if(glowLive()&&!glowFrameId) glowFrameId=requestAnimationFrame(glowFrame);
+}
+function syncGlowActivity(){
+  if(glowLive()){
+    if(!glowFrameId) glowFrameId=requestAnimationFrame(glowFrame);
+    scheduleGlowPoll();
+  }else{
+    if(glowPollTimer){clearTimeout(glowPollTimer);glowPollTimer=0}
+    if(glowFrameId){cancelAnimationFrame(glowFrameId);glowFrameId=0}
+    clearGlowVisuals();
+  }
+}
+$("#mglow").onclick=async()=>{ const on=!G.on; G.on=on; $("#mglow").setAttribute("aria-checked",on); $("#mglow .tg").classList.toggle("on",on); if(M.data) M.data.glow=on; syncGlowActivity(); await api().set_setting("music_glow",on) };
+$("#mctl").onclick=async e=>{
+  const b=e.target.closest("button[data-c]"); if(!b||b.disabled) return;
+  try{ await api().music_control(b.dataset.c) }catch(_){}
+  setTimeout(()=>musicPoll(),300); setTimeout(()=>musicPoll(),1000);
+};
+$("#mglowq").onclick=()=>{ S.helpFrom="music"; openHelp("h-music") };
 $("#msites").onclick=e=>{const b=e.target.closest("button[data-s]"); if(!b) return; M.picked=b.dataset.s; M.sig=""; renderMusic()};
-$("#mset").onclick=async e=>{
+const musicClick=async e=>{
+  const q=e.target.closest(".q[data-help]"); if(q){ S.helpFrom="music"; openHelp(q.dataset.help); return }
   const site=musicSite(), s=M.data&&M.data.sites[site]; if(!s) return;
-  const b=e.target.closest("button[data-v]"), sw=e.target.closest(".switch[data-b]");
+  const b=e.target.closest("button[data-v]"), sw=e.target.closest("[data-b]");
   let patch=null;
   if(b) patch={[b.parentElement.dataset.k]:b.dataset.v};
   else if(sw) patch={[sw.dataset.b]:!s[sw.dataset.b]};
@@ -2135,12 +2416,14 @@ $("#mset").onclick=async e=>{
   Object.assign(s,patch); M.sig=""; M.lsig=""; renderMusic();
   await api().music_set(site,patch); musicPoll();
 };
+$("#mset").onclick=musicClick; $("#mtoggles").onclick=musicClick;
 let murlTimer; $("#mset").addEventListener("input",e=>{
   if(e.target.id!=="murl") return;
   clearTimeout(murlTimer); murlTimer=setTimeout(async()=>{
     const v=e.target.value.trim(); if(v&&!v.startsWith("https://")) return;
     const site=musicSite(); M.data.sites[site].icon_url=v; await api().music_set(site,{icon_url:v})},400)});
-$("#mlyrics").onclick=e=>{const r=e.target.closest(".res[data-id]"); if(!r) return; M.lsig=""; musicPoll({pick:Number(r.dataset.id)})};
+$("#mchange").onclick=()=>{ M.picking=!M.picking; M.lsig=""; renderMusic(); if(M.picking) $("#mq").focus() };
+$("#mlyrics").onclick=e=>{const r=e.target.closest(".res[data-id]"); if(!r) return; M.picking=false; M.lsig=""; renderMusic(); musicPoll({pick:Number(r.dataset.id)})};
 const musicSearch=()=>{const q=$("#mq").value.trim(); if(q){M.lsig=""; musicPoll({search:q})}};
 $("#mgo").onclick=musicSearch; $("#mq").addEventListener("keydown",e=>{if(e.key==="Enter") musicSearch()});
 
@@ -2179,6 +2462,18 @@ async function boot(){
   booting=false;
 }
 window.addEventListener("pywebviewready",boot);
+// Activity pings let Python distinguish an idle open window from browsing/searching.
+// Throttled to one bridge call per 6 seconds; no presence/music timers are modified.
+let activityBridgeAt=0;
+function reportUiActivity(){
+  if(document.hidden || !windowAppVisible || !apiReady()) return;
+  const now=Date.now(); if(now-activityBridgeAt<6000) return;
+  activityBridgeAt=now;
+  try{ api().activity(); }catch(_){}
+}
+for(const ev of ["pointerdown","pointermove","keydown","input","change","click","wheel","scroll","touchstart"])
+  document.addEventListener(ev,reportUiActivity,{passive:true});
+window.addEventListener("focus",reportUiActivity);
 const bootPoll=setInterval(()=>{ if(booted) clearInterval(bootPoll); else boot() },250); // the api can appear after the page's scripts run
 boot();
 </script>
