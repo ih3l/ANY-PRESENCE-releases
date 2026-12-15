@@ -52,8 +52,8 @@ def apply_network(mode):
 
 
 APP_NAME = "ANY-PRESENCE"
-WINDOW_SIZE = (960, 630)  # the window has one fixed size
-APP_VERSION = "1.5.1" # app version @_@
+WINDOW_SIZE = (960, 635)  # the normal size; the maximize button fills the screen's work area
+APP_VERSION = "1.6.0" # app version @_@
 DEFAULT_APP_ID = "1557320467474292756"  # used unless the person adds their own in Settings
 UPDATE_REPO = "ih3l/ANY-PRESENCE-releases"  # public repo used to check for the updates
 UPDATE_ASSET = "ANY-PRESENCE.exe"
@@ -75,7 +75,7 @@ OLD_CONFIG_PATH = _BASE / "GamePresence" / "config.json"  # earlier prototype, i
 BANNER_DIR = _BASE / APP_NAME / "banners"  # small copies of the Recent banners, so they show at once
 
 
-DISCORD_CLIENTS = ("discord", "vesktop", "vencord", "legcord", "armcord")  # process names of Discord and its mods
+DISCORD_CLIENTS = ("discord", "vesktop", "vencord", "legcord", "armcord", "DiscordDevelopment")  # process names of Discord and its mods
 
 
 DETECTABLE_URL = "https://discord.com/api/v9/applications/detectable"  # Discord's public list of the games it recognises
@@ -110,14 +110,14 @@ def detectable_apps():
     """Discord's list of recognised games, kept on disk for a week. Raises only if there is no list at all."""
     with _DETECTABLE_LOCK:
         now = time.time()
-        if _DETECTABLE["apps"] is not None and now - _DETECTABLE["at"] < DETECTABLE_DAYS * 86400:
+        if _DETECTABLE["apps"] is not None and now - _DETECTABLE["at"] < dv("detectable_days", DETECTABLE_DAYS) * 86400:
             return _DETECTABLE["apps"]
         stale = None
         try:
             data = json.loads(DETECTABLE_FILE.read_text(encoding="utf-8"))
             stale = data.get("apps") if isinstance(data, dict) else None
             at = float(data.get("at") or 0) if isinstance(data, dict) else 0.0
-            if stale and now - at < DETECTABLE_DAYS * 86400:
+            if stale and now - at < dv("detectable_days", DETECTABLE_DAYS) * 86400:
                 _DETECTABLE.update(apps=stale, at=at)
                 return stale
         except Exception:
@@ -135,7 +135,7 @@ def detectable_apps():
             return apps
         except Exception:
             if stale:  # offline: an old list still beats none
-                _DETECTABLE.update(apps=stale, at=now - DETECTABLE_DAYS * 86400 + 3600)
+                _DETECTABLE.update(apps=stale, at=now - dv("detectable_days", DETECTABLE_DAYS) * 86400 + 3600)
                 return stale
             raise
 
@@ -177,6 +177,146 @@ def clean_env():
     return env
 
 
+DEV_TABS = (("presence", "Presence"), ("music", "Music"), ("glow", "Glow"), ("games", "My Games"), ("app", "App"), ("debug", "Debug"))
+
+
+def _dev(tab, group, key, label, default, lo=None, hi=None, step=None, unit="", hint=""):
+    kind = "bool" if isinstance(default, bool) else "int" if isinstance(default, int) else "float"
+    return {"key": key, "tab": tab, "group": group, "label": label, "kind": kind, "default": default,
+            "min": lo, "max": hi, "step": step, "unit": unit, "hint": hint}
+
+
+# Every developer setting is one line here: the Developer window builds itself from this list, clean_dev() checks values
+# against it, and the code reads a value with dv("key", the_normal_value). The default written here is the normal value.
+DEV_SPECS = (
+    # ---- Presence: how updates reach Discord
+    _dev("presence", "Discord limits", "discord_min_gap_s", "Min gap between updates", 1.0, 0.25, 5, 0.05, "s", "MusicPresence.MIN_GAP"),
+    _dev("presence", "Discord limits", "rate_max", "Updates per window", 5, 1, 15, 1, "", "MusicPresence.RATE_MAX. Discord allows 5"),
+    _dev("presence", "Discord limits", "rate_window_s", "Window length", 20.0, 5, 60, 1, "s", "MusicPresence.RATE_WINDOW. Discord uses 20 s"),
+    _dev("presence", "Discord limits", "rate_guard_s", "Window safety margin", 0.25, 0, 2, 0.05, "s", "MusicPresence.RATE_GUARD"),
+    _dev("presence", "Discord limits", "discord_retry_s", "Retry after a Discord error", 10, 1, 60, 1, "s", "wait before the next try when Discord is closed or not ready"),
+    _dev("presence", "Window title and media", "title_poll_s", "Look at the window title and media every", 2.0, 0.5, 10, 0.5, "s", "how often a presence that follows its program is checked"),
+    _dev("presence", "Window title and media", "title_min_gap_s", "Min gap between these updates", 5.0, 1, 30, 0.5, "s", "Discord allows 5 updates in 20 s"),
+    _dev("presence", "Window title and media", "lyric_min_gap_s", "A lyric line stays up at least", 4.0, 2, 15, 0.5, "s", "lines of a lyrics loop (and {lyric} in a layout) closer than this are shown together. Discord allows 5 updates in 20 s"),
+    _dev("presence", "Window title and media", "media_thumb_wait_s", "Wait for a thumbnail up to", 10, 0, 30, 1, "s", "a new title waits this long for its picture to be uploaded"),
+    _dev("presence", "Lyrics timing", "lyrics_lead_s", "Lyric lead time", 1.0, -2, 3, 0.05, "s", "MusicPresence.LEAD. Lines are sent this early"),
+    _dev("presence", "Lyrics timing", "lyrics_in_presence", "Lyrics in the presence", True, hint="off: the presence never shows a lyric line"),
+    _dev("presence", "Lyrics timing", "seek_threshold_s", "Seek threshold", 1.25, 0.25, 10, 0.25, "s", "MusicPresence.SEEK_RESET_THRESHOLD"),
+    _dev("presence", "Song changes", "debounce_web_s", "Track debounce (browser)", 1.0, 0, 5, 0.05, "s", "MusicPresence.TRACK_DEBOUNCE"),
+    _dev("presence", "Song changes", "debounce_local_s", "Track debounce (Spotify app)", 0.35, 0, 3, 0.05, "s", "MusicPresence.LOCAL_TRACK_DEBOUNCE"),
+    _dev("presence", "Song changes", "pause_clear_s", "Clear after pause", 300, 10, 1800, 10, "s", "MusicPresence.PAUSE_CLEAR"),
+    _dev("presence", "Song changes", "stale_s", "Browser silence timeout", 75, 10, 300, 5, "s", "MusicPresence.STALE"),
+    _dev("presence", "Scheduler", "tick_s", "Tick while lyrics play", 0.2, 0.05, 1, 0.05, "s", "MusicPresence.TICK_INTERVAL"),
+    _dev("presence", "Scheduler", "tick_active_s", "Tick while a song is shown", 0.8, 0.1, 3, 0.05, "s", "MusicPresence.ACTIVE_IDLE_INTERVAL"),
+    _dev("presence", "Scheduler", "tick_idle_s", "Tick while nothing plays", 1.5, 0.2, 5, 0.1, "s", "MusicPresence.IDLE_INTERVAL"),
+    # ---- Music: the tab, Spotify app, extension, lyrics
+    _dev("music", "Music tab", "music_poll_ms", "Poll interval", 1000, 250, 3000, 50, "ms", "how often the tab asks for the current song"),
+    _dev("music", "Music tab", "lyrics_tick_ms", "Lyric highlight tick", 250, 50, 1000, 25, "ms"),
+    _dev("music", "Music tab", "smooth_scroll", "Smooth lyric scrolling", True),
+    _dev("music", "Spotify app", "smtc_poll_play_s", "Poll while playing", 0.25, 0.05, 2, 0.05, "s", "SpotifyDesktop.POLL_PLAYING"),
+    _dev("music", "Spotify app", "smtc_poll_pause_s", "Poll while paused", 0.75, 0.1, 5, 0.05, "s", "SpotifyDesktop.POLL_PAUSED"),
+    _dev("music", "Spotify app", "smtc_poll_idle_s", "Poll while closed", 0.75, 0.1, 5, 0.05, "s", "SpotifyDesktop.POLL_IDLE"),
+    _dev("music", "Spotify app", "cover_retry_s", "Cover lookup retry", 45, 5, 300, 5, "s", "SpotifyDesktop.COVER_RETRY"),
+    _dev("music", "Spotify app", "cover_tasks", "Cover lookups at once", 3, 1, 8, 1, "", "SpotifyDesktop.MAX_COVER_TASKS"),
+    _dev("music", "Extension", "cmd_fresh_s", "Control timeout", 8.0, 2, 30, 1, "s", "MusicPresence.CMD_POLL_FRESH"),
+    _dev("music", "Extension", "cmd_ttl_s", "Button press expiry", 8.0, 1, 30, 1, "s", "MusicPresence.CMD_TTL"),
+    _dev("music", "Lyrics", "lrclib_timeout_s", "Request timeout", 6, 2, 30, 1, "s"),
+    _dev("music", "Lyrics", "lrclib_min_gap_s", "Gap between requests", 0.3, 0, 5, 0.05, "s", "_LRCLIB_MIN_GAP"),
+    _dev("music", "Lyrics", "lrclib_rate_max", "Requests per window", 60, 5, 200, 5, "", "_LRCLIB_RATE_MAX"),
+    _dev("music", "Lyrics", "lrclib_rate_window_s", "Request window", 60.0, 10, 300, 5, "s", "_LRCLIB_RATE_WINDOW"),
+    _dev("music", "Lyrics", "lyric_miss_ttl_s", "Remember “no lyrics”", 1800, 60, 7200, 60, "s"),
+    _dev("music", "Lyrics", "lyric_retry_ttl_s", "Retry a failed lookup", 60, 5, 600, 5, "s"),
+    _dev("music", "Lyrics", "max_songs", "Songs kept", 32, 4, 128, 4, "", "LyricsCache.MAX_SONGS"),
+    _dev("music", "Lyrics", "max_parsed", "Parsed lyrics kept", 32, 4, 128, 4, "", "LyricsCache.MAX_PARSED"),
+    # ---- Glow: the lyrics border and the floating orbs
+    _dev("glow", "Glow", "glow_poll_ms", "Audio poll rate", 60, 20, 250, 10, "ms"),
+    _dev("glow", "Glow", "glow_sensitivity", "Sensitivity", 1.0, 0.2, 2.5, 0.05, "×"),
+    _dev("glow", "Glow", "glow_cap", "Maximum level", 1.5, 0.5, 3, 0.1, "×"),
+    _dev("glow", "Glow", "glow_attack", "Rise speed", 0.5, 0.05, 1, 0.05),
+    _dev("glow", "Glow", "glow_release", "Fall speed", 0.1, 0.01, 1, 0.01),
+    _dev("glow", "Glow", "flare_gain", "Flare gain", 2.4, 0, 6, 0.1),
+    _dev("glow", "Glow", "pulse_decay", "Beat pulse decay", 0.86, 0.5, 0.98, 0.01, "", "per frame; higher lasts longer"),
+    _dev("glow", "Orbs", "orb_sensitivity", "Sensitivity", 1.0, 0.2, 2.5, 0.05, "×"),
+    _dev("glow", "Orbs", "orb_max", "Max orbs", 40, 5, 120, 5),
+    _dev("glow", "Orbs", "orb_rate", "Spawn rate", 2.2, 0.2, 10, 0.1, "/s"),
+    _dev("glow", "Orbs", "orb_speed", "Rise speed", 1.0, 0.2, 3, 0.05, "×"),
+    _dev("glow", "Orbs", "orb_size", "Size", 1.0, 0.3, 3, 0.05, "×"),
+    _dev("glow", "Orbs", "orb_alpha", "Opacity", 0.5, 0.05, 1, 0.05),
+    _dev("glow", "Orbs", "orb_sway", "Sway", 1.0, 0, 3, 0.05, "×"),
+    _dev("glow", "Audio analysis", "glow_idle_s", "Stop listening after", 3.0, 1, 30, 1, "s", "AudioGlow.IDLE"),
+    _dev("glow", "Audio analysis", "beat_level", "Beat level", 0.45, 0.1, 0.95, 0.01),
+    _dev("glow", "Audio analysis", "beat_ratio", "Beat vs average", 1.35, 1, 3, 0.05, "×"),
+    _dev("glow", "Audio analysis", "beat_gap_s", "Min gap between beats", 0.18, 0.05, 1, 0.01, "s"),
+    _dev("glow", "Audio analysis", "glow_memory_s", "Loudness memory", 15.0, 2, 60, 1, "s", "what counts as loud forgets itself over this long"),
+    _dev("glow", "Audio analysis", "bass_max_hz", "Bass up to", 150, 60, 400, 10, "Hz"),
+    _dev("glow", "Audio analysis", "treble_min_hz", "Treble from", 2000, 800, 6000, 100, "Hz"),
+    # ---- My Games: detection, notification, watchers
+    _dev("games", "Detection", "detect_loop_s", "Look for new programs every", 1.5, 0.5, 30, 0.5, "s"),
+    _dev("games", "Detection", "detect_min_age_s", "Program must be open for", 0, 0, 60, 1, "s", "DETECT_MIN_AGE"),
+    _dev("games", "Detection", "detect_settled_s", "Treat a window as settled after", 45, 0, 300, 5, "s", "DETECT_SETTLED"),
+    _dev("games", "Detection", "detect_no_days", "Remember “not a game” for", 14, 0, 90, 1, "days", "DETECT_NO_DAYS"),
+    _dev("games", "Detection", "detectable_days", "Discord game list kept for", 7, 1, 30, 1, "days", "DETECTABLE_DAYS"),
+    _dev("games", "Notification", "toast_s", "Question stays", 10, 3, 60, 1, "s", "TOAST_SECONDS"),
+    _dev("games", "Notification", "toast_done_s", "Confirmation stays", 6, 2, 30, 1, "s", "TOAST_DONE_SECONDS"),
+    _dev("games", "Watchers", "watcher_s", "Auto-start and playtime check", 5.0, 1, 60, 1, "s"),
+    _dev("games", "Watchers", "monitor_s", "Presence monitor check", 5.0, 1, 60, 1, "s"),
+    _dev("games", "Watchers", "running_poll_ms", "Running programs list", 3000, 500, 10000, 250, "ms"),
+    _dev("games", "Game info", "info_cache_min", "Keep a game's info", 60, 1, 600, 1, "min"),
+    _dev("games", "Game info", "info_cache_max", "Games kept", 16, 1, 100, 1),
+    # ---- App
+    _dev("app", "Look", "reduce_motion", "Turn off animations", False),
+    _dev("app", "Memory", "ram_trim", "Trim memory when idle", True),
+    _dev("app", "Memory", "ui_idle_s", "Window counts as in use for", 75, 10, 600, 5, "s"),
+    _dev("app", "Memory", "ui_ping_s", "Activity ping throttle", 6.0, 1, 60, 1, "s"),
+    _dev("app", "Network", "http_timeout_scale", "Request timeouts", 1.0, 0.25, 5, 0.05, "×", "multiplies the timeout of every web request"),
+    _dev("app", "Network", "search_pause_s", "Pause between search tries", 0.25, 0, 2, 0.05, "s"),
+    # ---- Debug
+    _dev("debug", "Log", "log_events", "Keep an event log", False, hint="Discord updates, clears, errors and lyric lookups"),
+)
+DEV_DEFAULTS = {"enabled": False, **{s["key"]: s["default"] for s in DEV_SPECS}}
+_DEV_BY_KEY = {s["key"]: s for s in DEV_SPECS}
+_DEV_LIVE = dict(DEV_DEFAULTS)  # what the code reads (see dv); replaced as a whole when the settings change
+DEV_LOG = deque(maxlen=200)
+
+
+def clean_dev(raw):
+    out = dict(DEV_DEFAULTS)
+    if not isinstance(raw, dict):
+        return out
+    out["enabled"] = bool(raw.get("enabled", False))
+    for s in DEV_SPECS:
+        v = raw.get(s["key"])
+        if s["kind"] == "bool":
+            if isinstance(v, bool):
+                out[s["key"]] = v
+        elif isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+            v = max(s["min"], min(s["max"], v))
+            out[s["key"]] = int(round(v)) if s["kind"] == "int" else round(float(v), 4)
+    return out
+
+
+def set_dev_live(dev):
+    global _DEV_LIVE
+    _DEV_LIVE = clean_dev(dev)
+
+
+def dv(key, normal):
+    """A developer setting, or `normal` while the Developer switch is off."""
+    live = _DEV_LIVE
+    return live.get(key, normal) if live.get("enabled") else normal
+
+
+def dlog(text):
+    if dv("log_events", False):
+        DEV_LOG.append((time.time(), str(text)[:240]))
+
+
+def tmo(seconds):
+    """A web request's timeout, scaled by the Developer setting."""
+    k = dv("http_timeout_scale", 1.0)
+    return tuple(x * k for x in seconds) if isinstance(seconds, tuple) else seconds * k
+
+
 def default_config():
     return {
         "app_id": "",
@@ -199,8 +339,12 @@ def default_config():
         "ext": None,  # the extension's settings (see clean_ext)
         "spotify_id": "", "spotify_secret": "",  # optional: a free Spotify developer app, for the exact cover of a song at once
         "music_glow": False,  # the border of the lyrics glows with the music (the PC's sound is analysed while the Music tab is open)
+        "dev": dict(DEV_DEFAULTS),
         "desktop_spotify": False,  # also read the Spotify desktop app (from Windows' media controls)
         "lyric_pick": {},  # song -> the id of the LRCLIB lyrics chosen for it in the extension (-1: none)
+        "loop": None,  # the lyrics loop (see clean_loop)
+        "intro_seen": False,  # the intro was finished or skipped: it doesn't open by itself again
+        "intro_use": "",  # what it was last used for: "game", "music" or "both"
         "keep_exe_icon": False,  # picking a store game keeps the program's own icon (the title, banner and links still come from the store)
         "detect_games": False,  # a notification offers to add a game found running to My Games (off until the person turns it on)
         "detect_default_off": True,  # set once the one-time switch-off of that notification has been applied
@@ -286,10 +430,15 @@ def load_config():
                 cfg[k] = data[k].strip()[:100]
         if isinstance(data.get("keep_exe_icon"), bool):
             cfg["keep_exe_icon"] = data["keep_exe_icon"]
+        if isinstance(data.get("intro_seen"), bool):
+            cfg["intro_seen"] = data["intro_seen"]
+        if data.get("intro_use") in ("game", "music", "both"):
+            cfg["intro_use"] = data["intro_use"]
         if isinstance(data.get("detect_games"), bool):
             cfg["detect_games"] = data["detect_games"]
         if isinstance(data.get("music_glow"), bool):
             cfg["music_glow"] = data["music_glow"]
+        cfg["dev"] = clean_dev(data.get("dev"))
         if data.get("detect_default_off") is not True:  # first start after the update that made the notification opt-in: switch it off once
             cfg["detect_games"] = False
             migrated = True
@@ -299,11 +448,14 @@ def load_config():
             cfg["detect_no"] = {k[:300]: int(v) for k, v in list(data["detect_no"].items())[-400:]
                                 if isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool)}
         cfg["toast_look"] = clean_look(data.get("toast_look"))
+        cfg["loop"] = clean_loop(data.get("loop"))
         if isinstance(data.get("lyric_pick"), dict):
             cfg["lyric_pick"] = {k[:300]: v for k, v in list(data["lyric_pick"].items())[-500:]
                                  if isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool)}
         break
     cfg["ext"] = clean_ext(cfg.get("ext"))
+    if not isinstance(cfg.get("loop"), dict):
+        cfg["loop"] = clean_loop(None)
     if migrated:
         save_config(cfg)  # remember it was done, so turning the notification back on sticks
     return cfg
@@ -339,7 +491,7 @@ class Result:
 
 def http_get(url, **kw):
     headers = {**HEADERS, **kw.pop("headers", {})}
-    timeout = kw.pop("timeout", 8)
+    timeout = tmo(kw.pop("timeout", 8))
     r = requests.get(url, headers=headers, timeout=timeout, **kw)
     r.raise_for_status()
     return r
@@ -458,7 +610,7 @@ def run_source(fn, term, nsfw):
     last_error, answered = None, False
     for i, query in enumerate(query_variants(term) or [term]):
         if i:
-            time.sleep(0.25)  # a pause between tries, so a store doesn't take them for a flood
+            time.sleep(dv("search_pause_s", 0.25))  # a pause between tries, so a store doesn't take them for a flood
         try:
             results, hidden = fn(query, nsfw)
         except Exception as e:  # one failed try doesn't end the search: the next version may work 0_0
@@ -745,7 +897,7 @@ def search_vndb(term, nsfw):
         "fields": "id, title, image.url, image.thumbnail, image.sexual, image.violence",
         "results": 6,
     }
-    r = requests.post(VNDB_API, json=body, headers=HEADERS, timeout=8)
+    r = requests.post(VNDB_API, json=body, headers=HEADERS, timeout=tmo(8))
     r.raise_for_status()
     out, hidden = [], 0
     for vn in r.json().get("results", []):
@@ -947,10 +1099,8 @@ SOURCES = {
 # ---- this is to hide them when clicking "Choose" so it can actually show and prioritize the game(s) you're running at the time 
 # ---- you can still pick these as your presence with the "browse" button tho @_@
 IGNORE = {
-    "system", "registry", "explorer.exe", "svchost.exe", "discord.exe",
-    "chrome.exe", "firefox.exe", "msedge.exe", "brave.exe", "opera.exe",
-    "python.exe", "pythonw.exe", "code.exe", "steam.exe", "steamwebhelper.exe",
-    "epicgameslauncher.exe", "searchhost.exe", "taskmgr.exe", "cmd.exe",
+    "system", "registry", "explorer.exe", "svchost.exe", "steamwebhelper.exe",
+    "searchhost.exe", "taskmgr.exe", "cmd.exe",
     "powershell.exe", "windowsterminal.exe", "spotify.exe", "slack.exe",
 }
 
@@ -1226,7 +1376,7 @@ def info_vndb(ref, nsfw, title):
             "fields": "title, alttitle, description, released, rating, votecount, length_minutes, languages, platforms, "
                       "image.url, image.sexual, image.violence, screenshots.url, screenshots.thumbnail, screenshots.sexual, "
                       "screenshots.violence, developers.name"}
-    r = requests.post(VNDB_API, json=body, headers=HEADERS, timeout=10)
+    r = requests.post(VNDB_API, json=body, headers=HEADERS, timeout=tmo(10))
     r.raise_for_status()
     results = r.json().get("results") or []
     if not results:
@@ -1356,6 +1506,24 @@ def window_titles_by_pid():
 
     user32.EnumWindows(EnumProc(callback), 0)
     return titles
+
+
+def program_window_title(proc):
+    """The window title of a running program (its file name, or its full path), or '' when it has none to show."""
+    proc = str(proc or "").strip().lower()
+    titles = window_titles_by_pid() if proc else None
+    if not titles:
+        return ""
+    name = prog_name(proc)
+    for pid, title in titles.items():  # front window first
+        try:
+            ps = psutil.Process(pid)
+            if ps.name().lower() != name or (name != proc and (ps.exe() or "").lower() != proc):
+                continue
+            return title
+        except Exception:
+            continue
+    return ""
 
 
 def list_programs(show_all=False):
@@ -1903,7 +2071,7 @@ EXT_SITES = {  # one Discord application per site: its name is what Discord show
     "spotify": {"name": "Spotify", "app_id": "1569051949674795209", "kind": "listening", "hosts": ("spotify.com",),
                 "images": ("scdn.co", "spotifycdn.com", "mzstatic.com", "ibb.co"), "button": "Listen on Spotify"},
 }
-EXT_SITE_DEFAULTS = {"on": True, "icon": "song", "status": "title", "nolyrics": "notes", "kind": "listening", "button": True, "clean": False, "icon_url": ""}
+EXT_SITE_DEFAULTS = {"on": True, "icon": "song", "status": "title", "nolyrics": "notes", "kind": "listening", "button": True, "clean": False, "icon_url": "", "layout": None}
 EXT_GLOBAL_DEFAULTS = {"enabled": True, "with_game": True, "pause_hidden": False, "private": False}
 EXT_ORIGINS = (
     "chrome-extension://idilmdckbbbpfnjogenimldcjgfciemn",  # the copy loaded from a folder: its ID is fixed by the "key" in its manifest
@@ -1948,6 +2116,11 @@ def clean_ext_site(cur, patch, music=True):
         cur["icon"] = "song" if cur.get("icon") == "playlist" else cur.get("icon", "song")
     if isinstance(patch.get("icon_url"), str) and (patch["icon_url"] == "" or patch["icon_url"].startswith("https://")):
         cur["icon_url"] = patch["icon_url"][:512]
+    if "layout" in patch:  # how the person laid the presence out (Advanced options); None: the settings above decide
+        lay = clean_layout(patch["layout"], "music", cur)
+        cur["layout"] = None if lay is None or lay == layout_default("music", cur) else lay
+    elif not isinstance(cur.get("layout"), dict):
+        cur["layout"] = None
 
 
 def host_matches(url, hosts):
@@ -1983,23 +2156,23 @@ def _lrclib_request(path, params=None):
         if wait > 0:
             time.sleep(wait)
         now = time.monotonic()
-        while _LRCLIB_REQUEST_TIMES and now - _LRCLIB_REQUEST_TIMES[0] >= _LRCLIB_RATE_WINDOW:
+        while _LRCLIB_REQUEST_TIMES and now - _LRCLIB_REQUEST_TIMES[0] >= dv("lrclib_rate_window_s", _LRCLIB_RATE_WINDOW):
             _LRCLIB_REQUEST_TIMES.popleft()
-        if len(_LRCLIB_REQUEST_TIMES) >= _LRCLIB_RATE_MAX:
-            _LRCLIB_BLOCKED_UNTIL = _LRCLIB_REQUEST_TIMES[0] + _LRCLIB_RATE_WINDOW
+        if len(_LRCLIB_REQUEST_TIMES) >= dv("lrclib_rate_max", _LRCLIB_RATE_MAX):
+            _LRCLIB_BLOCKED_UNTIL = _LRCLIB_REQUEST_TIMES[0] + dv("lrclib_rate_window_s", _LRCLIB_RATE_WINDOW)
             return None  # keep a margin below the public per-IP allowance
         _LRCLIB_REQUEST_TIMES.append(now)
         try:
             response = _LRCLIB_SESSION.get(
                 f"{LRCLIB}/{str(path).lstrip('/')}", params=params,
-                headers=LRCLIB_HEADERS, timeout=6
+                headers=LRCLIB_HEADERS, timeout=dv("lrclib_timeout_s", 6)
             )
         except requests.RequestException:
-            _LRCLIB_NEXT_REQUEST = time.monotonic() + _LRCLIB_MIN_GAP
+            _LRCLIB_NEXT_REQUEST = time.monotonic() + dv("lrclib_min_gap_s", _LRCLIB_MIN_GAP)
             return None
 
         completed = time.monotonic()
-        _LRCLIB_NEXT_REQUEST = completed + _LRCLIB_MIN_GAP
+        _LRCLIB_NEXT_REQUEST = completed + dv("lrclib_min_gap_s", _LRCLIB_MIN_GAP)
         if response.status_code in (429, 503):
             raw_delay = response.headers.get("Retry-After", "")
             try:
@@ -2372,7 +2545,7 @@ class Lyrics:
                 self._chunks[ck] = cached
                 return cached
             self._chunks[ck] = lyric_chunks(lrc_lines(chosen["synced"]))
-            while len(self._chunks) > self.MAX_PARSED:
+            while len(self._chunks) > dv("max_parsed", self.MAX_PARSED):
                 self._chunks.pop(next(iter(self._chunks)), None)
             return self._chunks[ck]
 
@@ -2385,9 +2558,10 @@ class Lyrics:
         # a network/API failure retries after 60 seconds instead of poisoning the song's cache.
         transient = opts is None
         opts = opts if isinstance(opts, list) else []
-        ttl = 60.0 if transient else (1800.0 if not opts else 0.0)
+        dlog(f"lyrics: {title} – {artist}: " + ("lookup failed" if transient else f"{len(opts)} option(s)"))
+        ttl = float(dv("lyric_retry_ttl_s", 60)) if transient else (float(dv("lyric_miss_ttl_s", 1800)) if not opts else 0.0)
         with self._lock:
-            if key not in self._cache and len(self._cache) >= self.MAX_SONGS:
+            if key not in self._cache and len(self._cache) >= dv("max_songs", self.MAX_SONGS):
                 # A pending lookup must not evict itself; the active track is naturally kept
                 # recent because MusicPresence asks for its options on every lyric tick.
                 oldest = next((k for k in self._cache if k not in self._busy), next(iter(self._cache)))
@@ -2428,7 +2602,7 @@ class MusicPresence:
         self._want = None  # committed activity: (key, kwargs, site, kind)
         self._pending = None  # candidate waiting for the track debounce to settle
         self._pending_since = 0.0  # monotonic time
-        self._pending_debounce = self.TRACK_DEBOUNCE
+        self._pending_debounce = dv("debounce_web_s", self.TRACK_DEBOUNCE)
         self._sent = None  # what Discord is showing now: the same tuple as _want
         self._sent_at = 0.0  # monotonic time of the last successful SET_ACTIVITY
         self._update_times = deque()  # successful SET_ACTIVITY times, shared across this class's site app IDs
@@ -2476,7 +2650,7 @@ class MusicPresence:
                 self._want = None
                 self._pending = None
                 self._pending_since = 0.0
-                self._pending_debounce = self.TRACK_DEBOUNCE
+                self._pending_debounce = dv("debounce_web_s", self.TRACK_DEBOUNCE)
                 self._track = None
                 self._start_ts = None
                 self._paused_since = None
@@ -2517,8 +2691,22 @@ class MusicPresence:
                 if dur:
                     kw["end"] = int((start + dur) * 1000)
 
-            key = (data["site"], title, artist, playing, icon, sc["status"], sc["nolyrics"], sc["kind"], bool(kw.get("buttons")), bool(dur))
-            track = {"on": sc["status"] == "lyrics" and playing, "mode": sc["status"] == "lyrics", "site": data["site"],
+            lay, ctx, kind_out = sc.get("layout"), None, sc["kind"]
+            if lay:  # laid out by the person: their texts, picture and type instead of the settings above
+                ctx = {"song": title, "artist": artist or "", "site": site["name"], "cover": icon or "", "icon": icon or "", "name": title,
+                       "notes": NOTES, "lyric": "", "next": ""}
+                r = layout_fields(lay, ctx, icon)
+                kw.update({k: r[k] for k in LAYOUT_KW})
+                if not playing:
+                    kw["state"] = "Paused"
+                if not r["timer"]:
+                    kw.pop("start", None)
+                    kw.pop("end", None)
+                kind_out = lay["type"]
+            lyrics_on = layout_uses({"music": lay}, "lyric", "next") if lay else sc["status"] == "lyrics"
+            key = (data["site"], title, artist, playing, icon, sc["status"], sc["nolyrics"], sc["kind"], bool(kw.get("buttons")), bool(dur),
+                   json.dumps(lay, sort_keys=True) if lay else None)
+            track = {"on": lyrics_on and playing, "mode": lyrics_on, "layout": lay, "ctx": ctx, "site": data["site"],
                      "title": str(data["title"]), "artist": str(data.get("artist") or ""),
                      "song": f"{data['site']}|{str(data['title']).lower()}|{str(data.get('artist') or '').lower()}"[:300],
                      "dur": dur, "start_mono": (mono - pos) if (playing and pos is not None) else None,
@@ -2530,19 +2718,19 @@ class MusicPresence:
                 self._pending = None
                 self._pending_since = 0.0
                 if (self._want[0] == key and playing and start is not None and self._start_ts is not None
-                        and abs(start - self._start_ts) <= self.SEEK_RESET_THRESHOLD):
+                        and abs(start - self._start_ts) <= dv("seek_threshold_s", self.SEEK_RESET_THRESHOLD)):
                     return  # normal heartbeat; larger start-time shifts are treated as seeks and resync lyrics
                 self._wake.set()  # pause, seek, or metadata change: process without waiting for the next idle tick
                 self._start_ts = start if playing else None
                 self._track = track
-                self._want = (key, kw, data["site"], sc["kind"])
+                self._want = (key, kw, data["site"], kind_out)
                 if not playing:
                     self._paused_since = self._paused_since or now
                 else:
                     self._paused_since = None
                 return
 
-            candidate = (key, kw, data["site"], sc["kind"], track, start, playing)
+            candidate = (key, kw, data["site"], kind_out, track, start, playing)
             if self._pending and self._pending[0][:3] == key[:3]:
                 # The same new song: keep the first-seen time (a cover that loads a moment later must not restart the
                 # wait), but use the latest details.
@@ -2550,7 +2738,7 @@ class MusicPresence:
             else:
                 self._pending = candidate
                 self._pending_since = mono
-                self._pending_debounce = self.LOCAL_TRACK_DEBOUNCE if local else self.TRACK_DEBOUNCE
+                self._pending_debounce = dv("debounce_local_s", self.LOCAL_TRACK_DEBOUNCE) if local else dv("debounce_web_s", self.TRACK_DEBOUNCE)
             self._wake.set()  # a new/updated candidate needs the debounce scheduler now
 
             # Start LRCLIB in parallel with the track debounce. When the lookup is quick enough,
@@ -2563,7 +2751,7 @@ class MusicPresence:
         """What is playing (None when nothing has been reported for a while)."""
         with self._lock:
             n = self._now
-            return dict(n) if n and time.time() - n["at"] <= self.STALE else None
+            return dict(n) if n and time.time() - n["at"] <= dv("stale_s", self.STALE) else None
 
     # -- track controls: the desktop app is pressed through Windows, a web page through the extension
     CMD_POLL_FRESH = 8.0  # the extension asks every half second while a page plays: silence means it can't be reached
@@ -2576,7 +2764,7 @@ class MusicPresence:
         if n.get("local"):
             sp = self.api._spotify
             return bool(sp and sp.can_control())
-        return time.time() - self._cmd_poll_at < self.CMD_POLL_FRESH
+        return time.time() - self._cmd_poll_at < dv("cmd_fresh_s", self.CMD_POLL_FRESH)
 
     def control(self, cmd):
         if cmd not in ("prev", "play", "next") or not self.can_control():
@@ -2593,7 +2781,7 @@ class MusicPresence:
         now = time.time()
         with self._lock:
             self._cmd_poll_at = now
-            out = [{"site": c["site"], "do": c["do"]} for c in self._cmds if now - c["at"] <= self.CMD_TTL]
+            out = [{"site": c["site"], "do": c["do"]} for c in self._cmds if now - c["at"] <= dv("cmd_ttl_s", self.CMD_TTL)]
             self._cmds.clear()
         return out
 
@@ -2604,7 +2792,7 @@ class MusicPresence:
             self._want = None
             self._pending = None
             self._pending_since = 0.0
-            self._pending_debounce = self.TRACK_DEBOUNCE
+            self._pending_debounce = dv("debounce_web_s", self.TRACK_DEBOUNCE)
             self._track = None
             self._start_ts = None
             self._paused_since = None
@@ -2626,7 +2814,7 @@ class MusicPresence:
             self._want = None
             self._pending = None
             self._pending_since = 0.0
-            self._pending_debounce = self.TRACK_DEBOUNCE
+            self._pending_debounce = dv("debounce_web_s", self.TRACK_DEBOUNCE)
             self._drop()
 
     def showing(self):
@@ -2638,7 +2826,7 @@ class MusicPresence:
         with self._lock:
             t = self._pending[4] if self._pending else self._track  # a song still waiting to be shown counts already
             n = self._now
-            n = n if n and time.time() - n["at"] <= self.STALE else None
+            n = n if n and time.time() - n["at"] <= dv("stale_s", self.STALE) else None
         if not always:
             return t
         if t:
@@ -2699,6 +2887,7 @@ class MusicPresence:
                 try:
                     # Clearing is also an activity change, so include it in the same conservative budget.
                     rpc.clear()
+                    dlog("clear")
                     cleared_at = time.monotonic()
                     self._sent_at = cleared_at
                     self._update_times.append(cleared_at)
@@ -2708,6 +2897,15 @@ class MusicPresence:
                 rpc.close()
             except Exception:
                 pass
+
+    def dev_snapshot(self):
+        mono = time.monotonic()
+        with self._lock:
+            span = self._rate_span()
+            used = sum(1 for t in self._update_times if mono - t < span)
+            nxt = max(0.0, self._next_update_at(mono) - mono)
+            return {"used": used, "cap": dv("rate_max", self.RATE_MAX), "next": round(nxt, 2), "site": self._rpc_id and next(
+                (k for k, v in EXT_SITES.items() if v["app_id"] == self._rpc_id), None), "sent_ago": round(mono - self._sent_at, 1) if self._sent_at else None}
 
     def external_update(self, operation):
         """Run another ANY-PRESENCE RPC update/clear inside the shared rate-limit lock.
@@ -2723,7 +2921,7 @@ class MusicPresence:
                 sent_at = time.monotonic()
                 self._sent_at = sent_at
                 self._update_times.append(sent_at)
-                while self._update_times and sent_at - self._update_times[0] >= self.RATE_WINDOW + self.RATE_GUARD:
+                while self._update_times and sent_at - self._update_times[0] >= self._rate_span():
                     self._update_times.popleft()
                 self._wake.set()
 
@@ -2744,12 +2942,12 @@ class MusicPresence:
         with self._lock:
             if self._pending:
                 remaining = self._pending_debounce - (mono - self._pending_since)
-                return min(self.TICK_INTERVAL, max(0.05, remaining))
+                return min(dv("tick_s", self.TICK_INTERVAL), max(0.05, remaining))
             if self._track and self._track.get("on"):
-                return self.TICK_INTERVAL
+                return dv("tick_s", self.TICK_INTERVAL)
             if self._want is not None or self._sent is not None or self._rpc is not None:
-                return self.ACTIVE_IDLE_INTERVAL
-            return self.IDLE_INTERVAL
+                return dv("tick_active_s", self.ACTIVE_IDLE_INTERVAL)
+            return dv("tick_idle_s", self.IDLE_INTERVAL)
 
     def _tick(self):
         now = time.time()
@@ -2760,26 +2958,34 @@ class MusicPresence:
     def _with_lyrics(self, want, mono):
         """The wanted presence, with the line of lyrics that is being sung now in place of the artist."""
         t = self._track
-        if not want or not t or not t["on"] or t["start_mono"] is None:
+        if not want or not t or not t["on"] or t["start_mono"] is None or not dv("lyrics_in_presence", True):
             return want
         key = (t["title"], t["artist"], round(t["dur"] or 0))
         pick = (self.api._cfg.get("lyric_pick") or {}).get(t["song"])
         chunks = self.lyrics.get(key, t["title"], t["artist"], t["dur"], pick)
-        text = lyric_at(chunks, mono - t["start_mono"] + self.LEAD) if chunks else None
+        text = lyric_at(chunks, mono - t["start_mono"] + dv("lyrics_lead_s", self.LEAD)) if chunks else None
         if not text:
             return want
         k, kw, site, kind = want
+        if t.get("layout"):  # the person's layout, with this line as {lyric} (and the one after it as {next})
+            r = layout_fields(t["layout"], {**t["ctx"], "lyric": text, "next": lyric_next(chunks, mono - t["start_mono"] + dv("lyrics_lead_s", self.LEAD)) or ""},
+                              t["ctx"]["icon"] or None)
+            return (k, {**kw, **{f: r[f] for f in LAYOUT_KW}}, site, kind)
         return (k, {**kw, "state": pad2(text), "status_display_type": StatusDisplayType.STATE}, site, kind)
+
+    def _rate_span(self):
+        return dv("rate_window_s", self.RATE_WINDOW) + dv("rate_guard_s", self.RATE_GUARD)
 
     def _next_update_at(self, now, reserve=0):
         """Return the next safe monotonic time for SET_ACTIVITY under Discord's rolling update budget. `reserve` keeps
         that many of the updates free for something more important."""
-        while self._update_times and now - self._update_times[0] >= self.RATE_WINDOW + self.RATE_GUARD:
+        while self._update_times and now - self._update_times[0] >= self._rate_span():
             self._update_times.popleft()
-        next_at = self._sent_at + self.MIN_GAP if self._sent_at else 0.0
-        cap = max(1, self.RATE_MAX - reserve)
+        min_gap = dv("discord_min_gap_s", self.MIN_GAP)
+        next_at = self._sent_at + min_gap if self._sent_at else 0.0
+        cap = max(1, dv("rate_max", self.RATE_MAX) - reserve)
         if len(self._update_times) >= cap:
-            next_at = max(next_at, self._update_times[len(self._update_times) - cap] + self.RATE_WINDOW + self.RATE_GUARD)
+            next_at = max(next_at, self._update_times[len(self._update_times) - cap] + self._rate_span())
         return next_at
 
     def _only_lyric_changed(self, want):
@@ -2787,17 +2993,17 @@ class MusicPresence:
         sent = self._sent
         if not sent or sent[0] != want[0] or sent[2:] != want[2:]:
             return False
-        skip = ("state", "status_display_type")  # both change with the lyric line, in the same update
+        skip = ("state", "status_display_type", "details", "name", "large_text", "small_text")  # these change with the lyric line, in the same update
         return {k: v for k, v in want[1].items() if k not in skip} == {k: v for k, v in sent[1].items() if k not in skip}
 
     def _tick_locked(self, now, mono=None):
         mono = time.monotonic() if mono is None else mono
 
-        if self._seen and now - self._seen > self.STALE:
+        if self._seen and now - self._seen > dv("stale_s", self.STALE):
             self._want = None
             self._pending = None
             self._pending_since = 0.0
-            self._pending_debounce = self.TRACK_DEBOUNCE
+            self._pending_debounce = dv("debounce_web_s", self.TRACK_DEBOUNCE)
             self._track = None
             self._start_ts = None
             self._paused_since = None
@@ -2812,13 +3018,13 @@ class MusicPresence:
             self._start_ts = start if playing else None
             self._pending = None
             self._pending_since = 0.0
-            self._pending_debounce = self.TRACK_DEBOUNCE
+            self._pending_debounce = dv("debounce_web_s", self.TRACK_DEBOUNCE)
             if playing:
                 self._paused_since = None
             else:
                 self._paused_since = self._paused_since or now
 
-        if self._want and self._paused_since and now - self._paused_since > self.PAUSE_CLEAR:
+        if self._want and self._paused_since and now - self._paused_since > dv("pause_clear_s", self.PAUSE_CLEAR):
             self._want = None
             self._track = None
             self._start_ts = None
@@ -2851,17 +3057,21 @@ class MusicPresence:
                 rpc.connect()
                 self._rpc, self._rpc_id = rpc, app_id
             out = {k: v for k, v in kw.items() if v is not None}
-            out["activity_type"] = ActivityType.WATCHING if kind == "watching" else ActivityType.LISTENING
+            out["activity_type"] = layout_activity(kind)
+            if "name" not in inspect.signature(self._rpc.update).parameters:
+                out.pop("name", None)
             self._rpc.update(**out)
             sent_at = time.monotonic()
             self._sent, self._sent_at = want, sent_at
             self._update_times.append(sent_at)
             self._last_err = ""
+            dlog(f"set {site}: {out.get('details') or ''} | {str(out.get('state') or '').strip()}")
         except Exception as e:
             # The failed SET_ACTIVITY may already have consumed the available slot. Close without
             # immediately issuing a second (clear) activity update.
             self._drop(clear=False)
-            self._backoff = now + 10  # Discord closed or not ready: try again in a moment
+            self._backoff = now + dv("discord_retry_s", 10)  # Discord closed or not ready: try again in a moment
+            dlog(f"error: {e}")
             msg = f"Music presence: {e}"[:200]
             if msg != self._last_err:  # say it once, so a problem isn't silent
                 self._last_err = msg
@@ -3016,7 +3226,7 @@ def itunes_cover(title, artist, duration=None):
     """A cover for a song the desktop app reports (it has no picture to give): the best matching result of Apple's
     public search, or "" when nothing fits."""
     try:
-        r = requests.get("https://itunes.apple.com/search", params={"term": f"{artist} {title}"[:200], "entity": "song", "limit": 8}, timeout=6)
+        r = requests.get("https://itunes.apple.com/search", params={"term": f"{artist} {title}"[:200], "entity": "song", "limit": 8}, timeout=tmo(6))
         best, best_score = "", None
         for x in r.json().get("results", []):
             url = str(x.get("artworkUrl100") or "")
@@ -3100,8 +3310,8 @@ class SpotifyDesktop:
                     self._shown = False
                     music.clear_site("spotify")
 
-            interval = (self.POLL_PLAYING if data and data.get("playing") else
-                        self.POLL_PAUSED if data else self.POLL_IDLE)
+            interval = (dv("smtc_poll_play_s", self.POLL_PLAYING) if data and data.get("playing") else
+                        dv("smtc_poll_pause_s", self.POLL_PAUSED) if data else dv("smtc_poll_idle_s", self.POLL_IDLE))
             delay = max(0.0, interval - (loop.time() - poll_started))
             if delay:
                 await asyncio.sleep(delay)
@@ -3238,9 +3448,9 @@ class SpotifyDesktop:
         with self._cover_lock:
             image = self._covers.get(key) or None
             last_attempt = self._asked.get(key)
-            retry_due = last_attempt is None or mono - last_attempt >= self.COVER_RETRY
+            retry_due = last_attempt is None or mono - last_attempt >= dv("cover_retry_s", self.COVER_RETRY)
             should_lookup = (not image and key not in self._cover_pending and retry_due
-                             and len(self._cover_tasks) < self.MAX_COVER_TASKS)
+                             and len(self._cover_tasks) < dv("cover_tasks", self.MAX_COVER_TASKS))
             if should_lookup:
                 self._asked[key] = mono
                 self._cover_pending.add(key)
@@ -3257,6 +3467,391 @@ class SpotifyDesktop:
         return {"site": "spotify", "title": title, "artist": artist, "playing": playing,
                 "position": pos, "duration": dur, "image": image,
                 "url": "https://open.spotify.com/search/" + quote(f"{artist} {title}"[:200])}
+
+
+MEDIA_ALIASES = {"firefox": ("firefox", "308046b0af4a39cb"), "msedge": ("msedge", "microsoftedge", "microsoft.edge")}
+
+
+def media_app_matches(proc, aumid):
+    """Does this Windows media session (its app id, like 'chrome.exe' or 'Chrome') belong to that program?"""
+    name = prog_name(str(proc or "")).lower()
+    stem = name[:-4] if name.endswith(".exe") else name
+    aumid = str(aumid or "").lower()
+    return bool(stem) and any(k in aumid for k in MEDIA_ALIASES.get(stem, (stem,)))
+
+
+class MediaReader:
+    """What any program plays, read through Windows' media controls: title, artist, thumbnail, position.
+    The thumbnail is uploaded once it has stopped changing (a page sets it a moment after the title)."""
+
+    SETTLE = 2.0  # a thumbnail is uploaded after it has been the same for this long
+    WATCH = 8.0   # its picture is read again for this long after a title appears
+    RETRY = 45.0  # a failed upload is tried again after this long
+    PLAYING = 4
+
+    def __init__(self, api):
+        self.api = api
+        self._lock = threading.Lock()
+        self._loop = None
+        self._manager = None
+        self._failed = False
+        self._thumbs = {}  # (title, artist) -> picture state
+
+    def _start(self):
+        with self._lock:
+            if self._loop is not None or self._failed:
+                return self._loop is not None
+            try:
+                import asyncio
+                from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager  # noqa: F401
+            except Exception:
+                self._failed = True
+                return False
+            loop = asyncio.new_event_loop()
+
+            def run():
+                asyncio.set_event_loop(loop)
+                loop.run_forever()
+            threading.Thread(target=run, daemon=True).start()
+            self._loop = loop
+            return True
+
+    def info(self, proc, have=None):
+        """The media session of a program, or None: {title, artist, playing, position, duration, thumb (a public URL once
+        uploaded), wait (its picture is still on the way), sig, preview (a small picture, when it differs from `have`)}."""
+        if not self._start():
+            return None
+        import asyncio
+        fut = asyncio.run_coroutine_threadsafe(self._read(proc, have), self._loop)
+        try:
+            return fut.result(timeout=4)
+        except Exception:
+            fut.cancel()
+            return None
+
+    async def _read(self, proc, have):
+        if self._manager is None:
+            from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
+            self._manager = await Manager.request_async()
+        manager = self._manager
+        mine = [s for s in manager.get_sessions() if media_app_matches(proc, s.source_app_user_model_id)]
+        if not mine:
+            return None
+        cur = manager.get_current_session()
+        is_playing = lambda s: int(s.get_playback_info().playback_status) == self.PLAYING
+        session = (next((s for s in mine if is_playing(s)), None)
+                   or next((s for s in mine if cur is not None and s.source_app_user_model_id == cur.source_app_user_model_id), None)
+                   or mine[0])
+        props = await session.try_get_media_properties_async()
+        title, artist = str(props.title or "").strip(), str(props.artist or "").strip()
+        if not title:
+            return None
+        playing = is_playing(session)
+        try:  # the player says whether it is music (a song is "listening", anything else "watching")
+            music = int(session.get_playback_info().playback_type) == 1
+        except Exception:
+            music = False
+        pos, dur = self._timeline(session, playing)
+        e = await self._picture((title.casefold(), artist.casefold()), props)
+        sig = f"{title}|{artist}|{e['hash'] or ''}"
+        return {"title": title, "artist": artist, "music": music, "playing": playing, "position": pos, "duration": dur,
+                "thumb": e["url"], "wait": self._waiting(e), "sig": sig,
+                "preview": e["prev"] if sig != have else None}
+
+    @staticmethod
+    def _timeline(session, playing):
+        secs = lambda t: t.total_seconds() if hasattr(t, "total_seconds") else float(t or 0) / 1e7
+        tl = session.get_timeline_properties()
+        start, end, pos = secs(tl.start_time), secs(tl.end_time), secs(tl.position)
+        dur = end - start if end - start > 0 else None
+        if playing:  # the position is only written when it changes: add the time that has passed since
+            upd = tl.last_updated_time
+            if hasattr(upd, "timestamp"):
+                if upd.tzinfo is None:
+                    from datetime import timezone
+                    upd = upd.replace(tzinfo=timezone.utc)
+                pos += max(0.0, min(time.time() - upd.timestamp(), 6 * 3600))
+        pos = max(0.0, pos - start)
+        return (min(pos, dur) if dur else pos), dur
+
+    def _waiting(self, e):
+        if not self.api._cfg.get("imgbb_key") or e["url"]:
+            return False
+        age = time.monotonic() - e["t0"]
+        return age < dv("media_thumb_wait_s", 10) and (bool(e["jpeg"]) or age < 3)
+
+    async def _picture(self, key, props):
+        now = time.monotonic()
+        with self._lock:
+            e = self._thumbs.get(key)
+            if e is None:
+                e = self._thumbs[key] = {"t0": now, "hash": None, "jpeg": None, "prev": None, "url": None,
+                                         "changed": now, "tried": -1e9, "busy": False}
+                while len(self._thumbs) > 40:
+                    self._thumbs.pop(next(iter(self._thumbs)))
+        age = now - e["t0"]
+        if age < self.WATCH or (e["jpeg"] is None and age < 30):
+            raw = await SpotifyDesktop._thumbnail(props)
+            if raw:
+                h = hashlib.sha256(raw).hexdigest()
+                if h != e["hash"]:
+                    try:
+                        img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGBA")
+
+                        def square(side):  # the whole picture on a square with empty space around it (Discord crops to a square)
+                            k = side / max(img.size)  # as big as fits: a small thumbnail is enlarged too
+                            pic = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+                            sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+                            sq.paste(pic, ((side - pic.width) // 2, (side - pic.height) // 2))
+                            buf = io.BytesIO()
+                            sq.save(buf, "PNG", optimize=True)
+                            return buf.getvalue()
+                        e.update(hash=h, jpeg=square(320), url=None, changed=now, tried=-1e9,
+                                 prev="data:image/png;base64," + base64.b64encode(square(192)).decode())
+                    except Exception:
+                        pass
+        key_set = self.api._cfg.get("imgbb_key")
+        if (key_set and e["jpeg"] and not e["url"] and not e["busy"]
+                and now - e["changed"] >= self.SETTLE and now - e["tried"] >= self.RETRY):
+            e["busy"], e["tried"] = True, now
+            threading.Thread(target=self._upload, args=(e, e["hash"], e["jpeg"], key_set), daemon=True).start()
+        return e
+
+    @staticmethod
+    def _upload(e, h, jpeg, key):
+        try:
+            url = imgbb_upload(jpeg, key)
+            if e["hash"] == h:
+                e["url"] = url
+        except Exception:
+            pass
+        finally:
+            e["busy"] = False
+
+
+# ---------------------------------------------------------------- advanced options: how a presence is laid out on Discord
+LAYOUT_TOKENS = {  # what a text can contain, as {token}: {a|b} is a, or b when a is empty
+    "game": ("name", "status", "window", "program", "lyric", "next"),
+    "watch": ("media", "channel", "name", "window", "program", "lyric", "next"),
+    "music": ("song", "artist", "site", "lyric", "next", "notes"),
+    "loop": ("song", "artist", "lyric", "next", "notes"),
+}
+LAYOUT_TYPES = ("playing", "listening", "watching", "competing")
+LAYOUT_SHOW = ("name", "state", "details")  # the line the member list shows next to "Playing" / "Listening to"
+LAYOUT_TEXTS = ("name", "details", "state", "image_text", "small_text")
+NOTES = "♪♪♪"
+TOKEN_RE = re.compile(r"\{([a-z_]+(?:\|[a-z_]+)*)\}")
+
+
+def layout_activity(name):
+    return {"playing": getattr(ActivityType, "PLAYING", 0), "listening": ActivityType.LISTENING, "watching": ActivityType.WATCHING,
+            "competing": getattr(ActivityType, "COMPETING", 5)}.get(name, ActivityType.LISTENING)
+
+
+def layout_default(kind, sc=None):
+    """The layout a kind of presence has when nothing was changed: "game", "watch" (a program that is playing media),
+    "music" (a site's song; `sc` are its settings) and "loop" (the lyrics loop)."""
+    base = {"image": "", "small_image": "", "small_text": "", "time": "auto"}
+    if kind == "watch":
+        return {**base, "type": "watching", "name": "{channel|name}", "details": "{media}", "state": "{name}", "image_text": "{media}", "show": "name"}
+    if kind == "music":
+        sc = sc or {}
+        st = sc.get("status", "title")
+        return {**base, "type": sc.get("kind") if sc.get("kind") in ("listening", "watching") else "listening", "name": "{site}", "details": "{song}",
+                "state": "{lyric|notes}" if st == "lyrics" else "{artist}", "image_text": "{artist}",
+                "show": {"title": "details", "artist": "state", "lyrics": "state", "name": "name"}.get(st, "details")}
+    if kind == "loop":
+        return {**base, "type": "listening", "name": "{artist|song}", "details": "{song}", "state": "{lyric|notes}", "image_text": "{artist|song}", "show": "state"}
+    return {**base, "type": "playing", "name": "{name}", "details": "", "state": "{status}", "image_text": "{name}", "show": "name"}
+
+
+def clean_layout(raw, kind, sc=None):
+    """A layout from the page or the config file with anything unexpected put back to the default. None if it isn't one."""
+    if not isinstance(raw, dict):
+        return None
+    out = layout_default(kind, sc)
+    for k in LAYOUT_TEXTS:
+        if isinstance(raw.get(k), str):
+            out[k] = raw[k][:200]
+    for k in ("image", "small_image"):
+        v = raw.get(k)
+        if isinstance(v, str) and (v in ("", "none", "icon", "cover") or v.startswith("https://")):
+            out[k] = v[:512]
+    for k, allowed in (("type", LAYOUT_TYPES), ("show", LAYOUT_SHOW), ("time", ("auto", "none"))):
+        if raw.get(k) in allowed:
+            out[k] = raw[k]
+    return out
+
+
+def clean_layouts(raw):
+    """The layouts a presence carries ({"game", "watch", "loop"}), those that differ from the default. None if there are none."""
+    if not isinstance(raw, dict):
+        return None
+    out = {}
+    for kind in ("game", "watch", "loop"):
+        lay = clean_layout(raw.get(kind), kind)
+        if lay and lay != layout_default(kind):
+            out[kind] = lay
+    return out or None
+
+
+def layout_uses(lays, *keys):
+    """True when a text of one of the layouts ({kind: layout}) contains one of these tokens."""
+    for lay in (lays or {}).values():
+        for f in LAYOUT_TEXTS:
+            for m in TOKEN_RE.finditer(str((lay or {}).get(f) or "")):
+                if any(k in keys for k in m.group(1).split("|")):
+                    return True
+    return False
+
+
+def fill_tokens(text, ctx):
+    """A text with its {tokens} replaced (the first one of {a|b} that has something). Unknown or empty ones disappear."""
+    def one(m):
+        for name in m.group(1).split("|"):
+            if ctx.get(name):
+                return str(ctx[name])
+        return ""
+    return " ".join(TOKEN_RE.sub(one, str(text or "")).split())
+
+
+def layout_image(v, ctx, default):
+    v = (v or "").strip()
+    if not v:
+        return default
+    if v == "none":
+        return None
+    if v in ("icon", "cover"):
+        return ctx.get(v) or default
+    return v if v.startswith("https://") else default
+
+
+def layout_fields(lay, ctx, default_image=None):
+    """What a layout makes of what is known right now: the fields of the presence."""
+    f = lambda k: fill_tokens(lay.get(k), ctx)
+    name, details, state = clip_text(f("name")), clip_text(f("details")), clip_text(f("state"))
+    small = layout_image(lay.get("small_image"), ctx, None)
+    show = lay.get("show") if lay.get("show") in LAYOUT_SHOW else "name"
+    if not {"name": name, "state": state, "details": details}[show]:
+        show = "name"  # nothing on that line: the name
+    return {"name": name or None, "details": pad2(details) or None, "state": pad2(state) or None,
+            "large_image": layout_image(lay.get("image"), ctx, default_image),
+            "large_text": pad2(clip_text(f("image_text"))) or None, "small_image": small,
+            "small_text": (pad2(clip_text(f("small_text"))) or None) if small else None,
+            "status_display_type": {"name": StatusDisplayType.NAME, "state": StatusDisplayType.STATE, "details": StatusDisplayType.DETAILS}[show],
+            "activity_type": layout_activity(lay.get("type")), "timer": lay.get("time") != "none"}
+
+
+LAYOUT_KW = ("name", "details", "state", "large_image", "large_text", "small_image", "small_text", "status_display_type")
+
+
+def lyric_next(chunks, seconds):
+    """The first line after the one that is sung at this point of the song."""
+    import bisect
+    if not chunks:
+        return None
+    k = bisect.bisect_right([c[0] for c in chunks], seconds) - 1
+    return next((c[1] for c in chunks[k + 1:] if c[1]), None)
+
+
+# ---- the lyrics loop: a song's lyrics (or lines of your own) repeated as a presence
+LOOP_DEFAULTS = {"source": "song", "id": 0, "title": "", "artist": "", "duration": 0.0, "lines": [], "own": [], "mode": "song",
+                 "every": 6.0, "icon": "", "layout": None}
+
+
+def _num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) != float("inf")
+
+
+def own_rows(raw):
+    """The loop's own lyrics as [[text, seconds]]. seconds 0 = the loop's default (Every). A plain text is one line per row."""
+    if isinstance(raw, str):
+        raw = [[x, 0] for x in raw.splitlines()]
+    rows = []
+    for x in (raw if isinstance(raw, list) else [])[:400]:
+        if isinstance(x, str):
+            x = [x, 0]
+        if not (isinstance(x, (list, tuple)) and len(x) == 2 and isinstance(x[0], str)):
+            continue
+        secs = float(min(max(x[1], 2), 120)) if _num(x[1]) and x[1] > 0 else 0.0
+        rows.append([" ".join(x[0].split())[:200], round(secs, 1)])
+    return rows
+
+
+def clean_loop(raw, base=None):
+    """The loop settings: `base` (already clean) with the allowed fields of `raw` applied."""
+    out = {**LOOP_DEFAULTS, "lines": [], "own": []}
+    out.update(base or {})
+    if not isinstance(raw, dict):
+        return out
+    if raw.get("source") in ("song", "own"):
+        out["source"] = raw["source"]
+    if isinstance(raw.get("id"), int) and not isinstance(raw["id"], bool):
+        out["id"] = max(0, raw["id"])
+    for k, n in (("title", 80), ("artist", 60)):
+        if isinstance(raw.get(k), str):
+            out[k] = " ".join(raw[k].split())[:n]
+    if _num(raw.get("duration")):
+        out["duration"] = float(min(max(raw["duration"], 0), 86400))
+    if isinstance(raw.get("lines"), list):
+        out["lines"] = [[round(float(x[0]), 2), clip_text(x[1])] for x in raw["lines"][:400]
+                        if isinstance(x, (list, tuple)) and len(x) == 2 and _num(x[0]) and isinstance(x[1], str)]
+    if isinstance(raw.get("own"), (str, list)):
+        out["own"] = own_rows(raw["own"])
+    if raw.get("mode") in ("song", "fixed"):
+        out["mode"] = raw["mode"]
+    if _num(raw.get("every")):
+        out["every"] = float(min(max(raw["every"], 2), 120))
+    if isinstance(raw.get("icon"), str) and (raw["icon"] == "" or raw["icon"].startswith("https://")):
+        out["icon"] = raw["icon"][:512]
+    if "layout" in raw:
+        lay = clean_layout(raw["layout"], "loop")
+        out["layout"] = None if lay is None or lay == layout_default("loop") else lay
+    return out
+
+
+def loop_timeline(lp, min_span=4.0):
+    """The lines a loop shows and when: ([(seconds, text)], how long the loop is)."""
+    own = lp.get("source") == "own"
+    if own or lp.get("mode") == "fixed":
+        rows = ([(clip_text(t), s) for t, s in own_rows(lp.get("own")) if t.strip()] if own
+                else [(w, 0) for _, w in lp.get("lines") or [] if w])
+        floor = max(2.0, float(min_span))  # Discord takes an update every few seconds: closer lines would be skipped
+        every = max(float(lp.get("every") or 6), floor)
+        out, t = [], 0.0
+        for text, secs in rows:  # a line with its own time keeps that long, the others the default
+            out.append((t, text))
+            t += max(float(secs), floor) if secs else every
+        return out, t
+    chunks = lyric_chunks([(float(t), w) for t, w in lp.get("lines") or []], min_span=min_span)
+    while chunks and not chunks[0][1]:  # starts at the first sung line
+        chunks.pop(0)
+    if not chunks:
+        return [], 0.0
+    t0 = chunks[0][0]
+    chunks = [(t - t0, w) for t, w in chunks]
+    return chunks, max(chunks[-1][0] + 5.0, float(lp.get("duration") or 0) - t0)
+
+
+class LyricClock:
+    """Where a lyrics loop is right now. It starts when it is made and goes round and round."""
+
+    def __init__(self, lp):
+        self.t0 = time.monotonic()
+        self.chunks, self.total = loop_timeline(lp or {}, dv("lyric_min_gap_s", 4.0))
+
+    def at(self, now=None):
+        """(the line now, the line after it, seconds until the line changes, the number of the line)."""
+        import bisect
+        if not self.chunks:
+            return "", "", 3600.0, -1
+        el = ((time.monotonic() if now is None else now) - self.t0) % self.total
+        starts = [c[0] for c in self.chunks]
+        k = max(0, bisect.bisect_right(starts, el) - 1)
+        until = (starts[k + 1] if k + 1 < len(starts) else self.total) - el
+        n = len(self.chunks)
+        nxt = next((self.chunks[(k + j) % n][1] for j in range(1, n + 1) if self.chunks[(k + j) % n][1]), "")
+        return self.chunks[k][1], nxt, max(0.0, until), k
 
 
 def ext_state(api, music=None):
@@ -3517,7 +4112,7 @@ def visible_candidates(known):
             continue
         short = (name or "").lower()
         key = prog_id(name, exe).lower()
-        if not short or short in IGNORE or short in DETECT_SKIP or key in known or short in known or age < DETECT_MIN_AGE or HELPER_NAME.search(short):
+        if not short or short in IGNORE or short in DETECT_SKIP or key in known or short in known or age < dv("detect_min_age_s", DETECT_MIN_AGE) or HELPER_NAME.search(short):
             continue
         if exe and win_dir and exe.lower().startswith(win_dir):
             continue
@@ -3743,14 +4338,15 @@ def clean_look(raw):
     return {k: (raw[k].strip() if isinstance(raw.get(k), str) and COLOR_RE.fullmatch(raw[k].strip()) else LOOK_DEFAULT[k]) for k in LOOK_KEYS}
 
 
-def toast_html(data, look, ms=TOAST_SECONDS * 1000):
+def toast_html(data, look, ms=None):
     c = clean_look(look) or dict(LOOK_DEFAULT)
     html = TOAST_HTML
     for k, v in (("FRAME", c["frame"]), ("INPUT", c["input"]), ("BORDER", c["border"]), ("TEXT", c["text"]), ("MUTED", c["muted"]),
                  ("ACCENT", c["accent"]), ("ONACCENT", c["onaccent"]), ("LEAD", c["lead"])):
         html = html.replace(f"__{k}__", v)
     shown = {k: data.get(k) for k in ("title", "source", "exe", "banner", "icon")}
-    return html.replace("__DONE_MS__", str(TOAST_DONE_SECONDS * 1000)).replace("__MS__", str(int(ms))).replace("__DATA__", json.dumps(shown).replace("<", "\\u003c"))
+    ms = dv("toast_s", TOAST_SECONDS) * 1000 if ms is None else ms
+    return html.replace("__DONE_MS__", str(int(dv("toast_done_s", TOAST_DONE_SECONDS) * 1000))).replace("__MS__", str(int(ms))).replace("__DATA__", json.dumps(shown).replace("<", "\\u003c"))
 
 
 class ToastApi:
@@ -3867,13 +4463,16 @@ class AudioGlow:
                              stream_callback=lambda data, frames, t, st: (chunks.append(data), (None, _pyaudio.paContinue))[1])
             win = _np.hanning(self.N).astype(_np.float32)
             freqs = _np.fft.rfftfreq(self.N, 1.0 / rate)
-            bands = {"b": (freqs >= 30) & (freqs < 150), "m": (freqs >= 150) & (freqs < 2000), "h": (freqs >= 2000) & (freqs < 12000)}
+            def make_bands(lo, hi):
+                hi = max(hi, lo + 100)
+                return {"b": (freqs >= 30) & (freqs < lo), "m": (freqs >= lo) & (freqs < hi), "h": (freqs >= hi) & (freqs < 12000)}
+            cut = (dv("bass_max_hz", 150), dv("treble_min_hz", 2000))
+            bands = make_bands(*cut)
             peak = {"b": 1e-6, "m": 1e-6, "h": 1e-6, "e": 1e-6}
             buf = _np.zeros(0, dtype=_np.float32)
             avg_b, last_beat, beats = 0.0, 0.0, 0
             hop = self.N // 2
-            decay = 0.5 ** (hop / rate / 15.0)  # what counts as loud forgets itself over about 15 seconds
-            while time.monotonic() - self._ask < self.IDLE:
+            while time.monotonic() - self._ask < dv("glow_idle_s", self.IDLE):
                 if not chunks:
                     time.sleep(0.008)
                     continue
@@ -3884,6 +4483,11 @@ class AudioGlow:
                 buf = _np.concatenate([buf, mono])[-self.N * 4:]
                 while len(buf) >= self.N:
                     seg, buf = buf[:self.N], buf[hop:]
+                    now_cut = (dv("bass_max_hz", 150), dv("treble_min_hz", 2000))
+                    if now_cut != cut:
+                        cut = now_cut
+                        bands = make_bands(*cut)
+                    decay = 0.5 ** (hop / rate / dv("glow_memory_s", 15.0))  # what counts as loud forgets itself over about 15 seconds
                     rms = float(_np.sqrt(_np.mean(seg * seg)))
                     # how loud it is in absolute terms (0 = silence, 1 = clearly playing), so quiet parts aren't mistaken for silence
                     a = 0.0 if rms < 2e-4 else min(1.0, max(0.0, (math.log10(rms) + 4.0) / 2.5))
@@ -3899,7 +4503,7 @@ class AudioGlow:
                         out[k] = min(1.0, x / peak[k]) if x > 0 else 0.0
                     now = time.monotonic()
                     avg_b = avg_b * 0.92 + out["b"] * 0.08
-                    if out["b"] > 0.45 and out["b"] > avg_b * 1.35 + 0.06 and now - last_beat > 0.18:
+                    if out["b"] > dv("beat_level", 0.45) and out["b"] > avg_b * dv("beat_ratio", 1.35) + 0.06 and now - last_beat > dv("beat_gap_s", 0.18):
                         last_beat, beats = now, beats + 1
                     with self._lock:
                         self._v = {**out, "a": a, "beat": beats}
@@ -3923,6 +4527,7 @@ class Api:
 
     def __init__(self):
         self._cfg = load_config()
+        set_dev_live(self._cfg["dev"])
         apply_network(self._cfg["network"])
         self._window = None
         self._ext = None
@@ -3965,6 +4570,11 @@ class Api:
         self._auto_retry_at = 0.0
         self._waiting_for = None  # saved app detected while Discord isn't open yet
         self._last_payload = None  # what the presence currently shows (to restore it after Discord restarts)
+        self._send_lock = threading.RLock()  # a title update and a change from the page never cross
+        self._title_sent_at = 0.0
+        self._live_shown = None  # what the program's title / media added to the presence last time
+        self._last_window = None  # (program, its last window title): kept when the window is gone for a while
+        self._media = None
         self._lost = False  # Discord closed while the presence was active
         self._stack = []  # presences a newer saved app took over (restored, newest first, when it closes)
         self._auto_known = set()  # saved apps seen running on the last check
@@ -4004,6 +4614,18 @@ class Api:
         own = str(self._cfg.get("app_id") or "").strip()
         return own if own.isdigit() else DEFAULT_APP_ID
 
+    def dev_stats(self):
+        """Live numbers and the event log, for the Debug tab of the Developer window."""
+        out = {"log": [[round(t, 2), s] for t, s in list(DEV_LOG)[-60:]], "glow": bool(self._glow._running)}
+        if self._music:
+            out["music"] = self._music.dev_snapshot()
+        with _LRCLIB_LOCK:
+            now = time.monotonic()
+            span = dv("lrclib_rate_window_s", _LRCLIB_RATE_WINDOW)
+            out["lyrics"] = {"used": sum(1 for t in _LRCLIB_REQUEST_TIMES if now - t < span), "cap": dv("lrclib_rate_max", _LRCLIB_RATE_MAX),
+                             "blocked": round(max(0.0, _LRCLIB_BLOCKED_UNTIL - now), 1)}
+        return out
+
     def activity(self):
         """Lightweight UI activity ping, throttled in the frontend."""
         self._last_user_activity = time.monotonic()
@@ -4021,9 +4643,10 @@ class Api:
             "startup": get_startup_value() is not None, "startup_available": winreg is not None,
             "tray_available": pystray is not None, "apps": cfg["apps"],
             "recent": cfg["recent"],
-            "ext_on": cfg["ext_on"],
+            "ext_on": cfg["ext_on"], "intro_seen": cfg["intro_seen"], "intro_use": cfg["intro_use"],
             "desktop_spotify": cfg["desktop_spotify"], "spotify_id": cfg["spotify_id"], "spotify_secret": cfg["spotify_secret"],
             "spotify_lyrics": cfg["ext"]["sites"]["spotify"]["status"] == "lyrics",
+            "dev": clean_dev(cfg.get("dev")), "dev_schema": {"tabs": DEV_TABS, "specs": DEV_SPECS},
         }
 
     def set_setting(self, key, value):
@@ -4066,10 +4689,19 @@ class Api:
             self._cfg["ext"]["sites"]["spotify"]["status"] = "lyrics" if value else "title"
         elif key == "update_later":
             self._cfg[key] = str(value or "").strip()[:40]
+        elif key == "intro_seen":
+            self._cfg[key] = bool(value)
+        elif key == "intro_use":
+            self._cfg[key] = value if value in ("game", "music", "both") else ""
         elif key in ("app_id", "nsfw", "show_timer", "auto_stop", "auto_detect", "check_updates", "detect_games", "keep_exe_icon", "music_glow"):
             self._cfg[key] = str(value).strip() if key in ("app_id", "theme") else bool(value)
             if key == "detect_games" and not self._cfg[key]:
                 self._toast_clear()
+        elif key == "dev":
+            self._cfg["dev"] = clean_dev(value)
+            set_dev_live(self._cfg["dev"])
+            if self._music:
+                self._music._wake.set()  # the new timings apply at once
         elif key.startswith("source:") and key[7:] in self._cfg["sources"]:
             self._cfg["sources"][key[7:]] = bool(value)
         save_config(self._cfg)
@@ -4126,7 +4758,7 @@ class Api:
                 self._detect_step()
             except Exception:
                 pass
-            time.sleep(1.5)
+            time.sleep(dv("detect_loop_s", 1.5))
 
     def _detect_step(self):
         """Run game detection as protected background work, so idle trimming cannot interrupt it."""
@@ -4151,7 +4783,7 @@ class Api:
         self._detect_retry = {k: t for k, t in self._detect_retry.items() if t > now}
         no = cfg["detect_no"]
         cands = [c for c in visible_candidates(self._detect_known()) if c["key"] not in self._detect_retry
-                 and not (now - no.get((c["exe"] or c["key"]).lower(), 0) < DETECT_NO_DAYS * 86400)]
+                 and not (now - no.get((c["exe"] or c["key"]).lower(), 0) < dv("detect_no_days", DETECT_NO_DAYS) * 86400)]
         batch = cands[:3]
         if not batch:
             return
@@ -4167,8 +4799,9 @@ class Api:
             self._detect_retry[key] = now + 180
             return None
         if not r:
-            if cand["age"] < DETECT_SETTLED:  # it may still show a splash screen: look again once it has settled
-                self._detect_retry[key] = now + (DETECT_SETTLED - cand["age"]) + 1
+            settled = dv("detect_settled_s", DETECT_SETTLED)
+            if cand["age"] < settled:  # it may still show a splash screen: look again once it has settled
+                self._detect_retry[key] = now + (settled - cand["age"]) + 1
                 return None
             self._detect_done.add(key)
             no = cfg["detect_no"]
@@ -4198,7 +4831,7 @@ class Api:
             t = self._toast
             queued = self._toast_queue[0] if self._toast_queue else None
             if t:
-                lifetime = TOAST_SECONDS if t["mode"] == "ask" else TOAST_DONE_SECONDS
+                lifetime = dv("toast_s", TOAST_SECONDS) if t["mode"] == "ask" else dv("toast_done_s", TOAST_DONE_SECONDS)
                 return max(0.05, t["at"] + lifetime + 12 - time.time())
         if queued is None:
             return None
@@ -4225,7 +4858,7 @@ class Api:
         with self._toast_lock:
             t = self._toast
             if t:  # its page closes it by itself; this is for a page that didn't run
-                if time.time() - t["at"] > (TOAST_SECONDS if t["mode"] == "ask" else TOAST_DONE_SECONDS) + 12:
+                if time.time() - t["at"] > (dv("toast_s", TOAST_SECONDS) if t["mode"] == "ask" else dv("toast_done_s", TOAST_DONE_SECONDS)) + 12:
                     self._toast_close(t["title"])
                 return
             if not self._toast_queue:
@@ -4586,11 +5219,148 @@ class Api:
     # ---- links
     def open_link(self, url):
         host = urlparse(str(url)).hostname if str(url).startswith("https://") else None
-        if url in ("https://discord.com/developers/applications", "https://api.imgbb.com/", "https://developer.spotify.com/dashboard", "https://ih3l.github.io/ANY-PRESENCE-releases/terms.html") or host in INFO_HOSTS:
+        if url in ("https://discord.com/developers/applications", "https://chromewebstore.google.com/detail/gfoikkdnehlllimnmmjbpbigngoamnlp", "https://api.imgbb.com/", "https://developer.spotify.com/dashboard", "https://ih3l.github.io/ANY-PRESENCE-releases/terms.html") or host in INFO_HOSTS:
             import webbrowser
             webbrowser.open(url)
 
     # ---- window
+    _maxed = False
+    _normal_rect = None
+
+    def toggle_maximize(self):
+        """Fills the work area of the screen the window is on, or goes back to the normal size."""
+        if not self._window or os.name != "nt":
+            return False
+        try:
+            return self._place_window(not self._maxed)
+        except Exception:
+            return self._maxed
+
+    def drag_restore(self, rx, cy):
+        """The maximized title bar was pulled: back to the normal size under the cursor, then the window follows it until the button is released."""
+        if not self._window or os.name != "nt" or not self._maxed:
+            return self._maxed
+        try:
+            self._place_window(False, (float(rx), float(cy)))
+            threading.Thread(target=self._follow_cursor, daemon=True).start()
+        except Exception:
+            pass
+        return self._maxed
+
+    @staticmethod
+    def _win32():
+        # own handles: ctypes.windll is shared with the window library, and setting signatures there breaks its calls (it can't move the window anymore)
+        import ctypes
+        from types import SimpleNamespace
+        from ctypes import wintypes as W
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [("cbSize", W.DWORD), ("rcMonitor", W.RECT), ("rcWork", W.RECT), ("dwFlags", W.DWORD)]
+
+        class APPBARDATA(ctypes.Structure):
+            _fields_ = [("cbSize", W.DWORD), ("hWnd", W.HWND), ("uCallbackMessage", W.UINT), ("uEdge", W.UINT), ("rc", W.RECT), ("lParam", W.LPARAM)]
+
+        u = ctypes.WinDLL("user32", use_last_error=True)
+        s = ctypes.WinDLL("shell32", use_last_error=True)
+        d = ctypes.WinDLL("dwmapi", use_last_error=True)
+        P, i = ctypes.POINTER, ctypes.c_int
+        u.FindWindowW.argtypes, u.FindWindowW.restype = [W.LPCWSTR, W.LPCWSTR], W.HWND
+        u.GetWindowRect.argtypes = [W.HWND, P(W.RECT)]
+        u.GetClientRect.argtypes = [W.HWND, P(W.RECT)]
+        u.ClientToScreen.argtypes = [W.HWND, P(W.POINT)]
+        u.GetCursorPos.argtypes = [P(W.POINT)]
+        u.MonitorFromWindow.argtypes, u.MonitorFromWindow.restype = [W.HWND, W.DWORD], W.HANDLE
+        u.GetMonitorInfoW.argtypes = [W.HANDLE, P(MONITORINFO)]
+        u.SetWindowPos.argtypes = [W.HWND, W.HWND, i, i, i, i, W.UINT]
+        u.GetAsyncKeyState.argtypes, u.GetAsyncKeyState.restype = [i], ctypes.c_short
+        u.GetSystemMetrics.argtypes = [i]
+        u.GetDpiForWindow.argtypes, u.GetDpiForWindow.restype = [W.HWND], W.UINT
+        s.SHAppBarMessage.argtypes, s.SHAppBarMessage.restype = [W.DWORD, P(APPBARDATA)], ctypes.c_size_t
+        d.DwmGetWindowAttribute.argtypes = [W.HWND, W.DWORD, ctypes.c_void_p, W.DWORD]
+        return SimpleNamespace(u=u, s=s, d=d, W=W, ct=ctypes, MONITORINFO=MONITORINFO, APPBARDATA=APPBARDATA,
+                               hwnd=u.FindWindowW(None, APP_NAME))
+
+    @staticmethod
+    def _visible(w):
+        """The part of the window that is actually on screen: the client area without any invisible frame."""
+        ct, W = w.ct, w.W
+        c, p, f = W.RECT(), W.POINT(0, 0), W.RECT()
+        w.u.GetClientRect(w.hwnd, ct.byref(c))
+        w.u.ClientToScreen(w.hwnd, ct.byref(p))
+        box = [p.x, p.y, p.x + c.right, p.y + c.bottom]
+        if w.d.DwmGetWindowAttribute(w.hwnd, 9, ct.byref(f), ct.sizeof(f)) == 0:  # DWMWA_EXTENDED_FRAME_BOUNDS
+            box = [max(box[0], f.left), max(box[1], f.top), min(box[2], f.right), min(box[3], f.bottom)]
+        return box
+
+    @staticmethod
+    def _work_area(w):
+        """The screen area to fill: the work area, plus 2 px left free along an auto-hide taskbar so that it still comes up when the mouse touches that edge."""
+        ct = w.ct
+        mi = w.MONITORINFO()
+        mi.cbSize = ct.sizeof(mi)
+        w.u.GetMonitorInfoW(w.u.MonitorFromWindow(w.hwnd, 2), ct.byref(mi))
+        box = [mi.rcWork.left, mi.rcWork.top, mi.rcWork.right, mi.rcWork.bottom]
+        for edge in range(4):  # ABE_LEFT, TOP, RIGHT, BOTTOM
+            ab = w.APPBARDATA()
+            ab.cbSize, ab.uEdge, ab.rc = ct.sizeof(ab), edge, mi.rcMonitor
+            if w.s.SHAppBarMessage(0xB, ct.byref(ab)):  # ABM_GETAUTOHIDEBAREX
+                box[edge] += 2 if edge < 2 else -2
+        return box
+
+    def _place_window(self, maximize, grab=None):
+        w = self._win32()
+        if not w.hwnd:
+            return self._maxed
+        ct, W = w.ct, w.W
+        if maximize:
+            if not self._maxed:
+                r = W.RECT()
+                w.u.GetWindowRect(w.hwnd, ct.byref(r))
+                self._normal_rect = (r.left, r.top, r.right - r.left, r.bottom - r.top)
+            L, T, R, B = self._work_area(w)
+            x, y, cw, ch = L, T, R - L, B - T
+            for _ in range(3):  # the frame can leave a few pixels on the sides: grow the window by whatever is missing
+                w.u.SetWindowPos(w.hwnd, None, x, y, cw, ch, 0x0004 | 0x0010)  # keep the z-order, don't take focus
+                vl, vt, vr, vb = self._visible(w)
+                dl, dt, dr, db = vl - L, vt - T, R - vr, B - vb
+                if not (dl or dt or dr or db) or max(abs(dl), abs(dt), abs(dr), abs(db)) > 64:
+                    break
+                x, y, cw, ch = x - dl, y - dt, cw + dl + dr, ch + dt + db
+            self._maxed = True
+            return True
+        if not self._normal_rect:
+            return self._maxed
+        x, y, cw, ch = self._normal_rect
+        if grab:  # keep the cursor at the same spot of the title bar
+            L, T, R, B = self._work_area(w)
+            p = W.POINT()
+            w.u.GetCursorPos(ct.byref(p))
+            try:
+                scale = (w.u.GetDpiForWindow(w.hwnd) or 96) / 96
+            except Exception:
+                scale = 1.0
+            x = max(L, min(p.x - int(grab[0] * cw), R - cw))
+            y = max(T, p.y - int(grab[1] * scale))
+        w.u.SetWindowPos(w.hwnd, None, x, y, cw, ch, 0x0004 | 0x0010)
+        self._maxed = False
+        return False
+
+    def _follow_cursor(self):
+        w = self._win32()
+        if not w.hwnd:
+            return
+        ct, W = w.ct, w.W
+        key = 0x02 if w.u.GetSystemMetrics(23) else 0x01  # the physical button that is the primary one (SM_SWAPBUTTON)
+        p, r = W.POINT(), W.RECT()
+        w.u.GetCursorPos(ct.byref(p))
+        w.u.GetWindowRect(w.hwnd, ct.byref(r))
+        ox, oy = p.x - r.left, p.y - r.top
+        end = time.monotonic() + 120
+        while w.u.GetAsyncKeyState(key) & 0x8000 and time.monotonic() < end:
+            w.u.GetCursorPos(ct.byref(p))
+            w.u.SetWindowPos(w.hwnd, None, p.x - ox, p.y - oy, 0, 0, 0x0001 | 0x0004 | 0x0010)  # move only
+            time.sleep(0.008)
+
     def minimize(self):
         if self._window:
             self._push("window_visibility", False)
@@ -4709,6 +5479,7 @@ class Api:
     def _prepare(self, p):
         """The payload with its icon ready for Discord: own images and program icons get hosted."""
         p = dict(p)
+        p["layout"], p["loop"] = clean_layouts(p.get("layout")), bool(p.get("loop"))
         icon, exe = p.get("icon"), p.pop("exe", None)
         src, crop = p.pop("icon_src", None), p.pop("icon_crop", None)
         p["discord"] = clean_discord_id(p.get("discord"))
@@ -4765,8 +5536,8 @@ class Api:
         ref = clean_ref(orig.get("ref")) or clean_ref(p.get("ref")) or old_ref
         entry = {"key": key, "title": title, "icon": icon, "extra": p.get("extra") or None, "ref": ref,
                  "buttons": clean_buttons(p.get("buttons")), "banner": str(p.get("banner") or "") or None, "proc": proc or None,
-                 "discord": clean_discord_id(p.get("discord")),
-                 "exe": str(orig.get("exe") or "") or None, "launch": launch, "last": int(time.time())}
+                 "discord": clean_discord_id(p.get("discord")), "follow": bool(p.get("follow")), "media": bool(p.get("media")),
+                 "layout": clean_layouts(p.get("layout")), "exe": str(orig.get("exe") or "") or None, "launch": launch, "last": int(time.time())}
         entry["added"] = int((old or {}).get("added") or time.time())  # when it first got into My Games
         if old and old.get("ref_pinned") and old.get("ref"):  # a page the person chose by hand stays
             entry["ref"], entry["ref_pinned"] = old["ref"], True
@@ -4810,7 +5581,7 @@ class Api:
             return {"error": "Pick a result or a program first."}
         if not str(payload.get("proc") or "").strip():
             return {"error": "Choose the running program first."}
-        p = {k: payload.get(k) for k in ("title", "icon", "extra", "buttons", "banner", "ref", "discord")}
+        p = {k: payload.get(k) for k in ("title", "icon", "extra", "buttons", "banner", "ref", "discord", "follow", "media", "layout")}
         if self._find_recent(payload.get("proc")):  # already there: save the changes where it is
             if str(p.get("icon") or "").startswith("data:"):
                 try:
@@ -4941,7 +5712,7 @@ class Api:
         nsfw = self._cfg["nsfw"]
         ck = (ref["s"], ref["id"], ref.get("site"), nsfw)
         hit = self._info_cache.get(ck)
-        if hit and time.time() - hit[0] < 3600:
+        if hit and time.time() - hit[0] < dv("info_cache_min", 60) * 60:
             self._info_cache.pop(ck, None)
             self._info_cache[ck] = hit  # LRU: recently opened game info stays cached
             return hit[1]
@@ -4955,7 +5726,7 @@ class Api:
         if not partial:
             self._info_cache.pop(ck, None)
             self._info_cache[ck] = (time.time(), info)
-            while len(self._info_cache) > 16:
+            while len(self._info_cache) > dv("info_cache_max", 16):
                 self._info_cache.pop(next(iter(self._info_cache)), None)
         return info
 
@@ -5200,7 +5971,7 @@ class Api:
                 return {"error": err}
         # playing it counts even if Discord isn't open
         self._record_recent({"title": e["title"], "icon": e.get("icon"), "extra": e.get("extra"),
-                             "buttons": e.get("buttons"), "banner": e.get("banner"), "discord": e.get("discord")},
+                             "buttons": e.get("buttons"), "banner": e.get("banner"), "discord": e.get("discord"), "follow": e.get("follow"), "media": e.get("media"), "layout": e.get("layout")},
                             {"proc": e.get("proc"), "exe": e.get("exe"), "launch": e.get("launch"), "ref": e.get("ref")})
         if launch and e.get("launch") and not any(a.get("enabled", True) and (a.get("proc") or "").lower() == (e.get("proc") or "").lower()
                                                   for a in self._cfg["apps"]):
@@ -5211,12 +5982,12 @@ class Api:
             carried = list(self._stack)
             prev = {"entry": self._auto_entry, "payload": self._last_payload, "game_proc": self._game_proc,
                     "started_at": self._started_at}
-        self.set_program(e.get("proc"))
         if self._running:
             self.stop(by_user=False)
         payload = {"title": e["title"], "icon": e.get("icon"), "extra": e.get("extra"),
                    "buttons": e.get("buttons"), "banner": e.get("banner"), "exe": e.get("exe"), "proc": e.get("proc"),
-                   "launch": e.get("launch"), "ref": e.get("ref"), "discord": e.get("discord")}
+                   "launch": e.get("launch"), "ref": e.get("ref"), "discord": e.get("discord"), "follow": e.get("follow"), "media": e.get("media"),
+                   "layout": e.get("layout")}
         r = self.start(payload, early_record=False)  # already recorded above
         if r.get("ok"):
             r["title"] = e["title"]
@@ -5231,8 +6002,8 @@ class Api:
         return r
 
     def _discord_open(self):
-        return any(n.startswith(DISCORD_CLIENTS) for n in self._running_names())
-
+        return any("discord" in n.lower() for n in self._running_names())   
+     
     def _check_pending(self):
         """Starts a presence that was waiting for Discord, once Discord is open."""
         p = self._pending
@@ -5250,7 +6021,6 @@ class Api:
             return
         if now < p["retry_at"] or not any(n.startswith(DISCORD_CLIENTS) for n in names):
             return
-        self.set_program(p["proc"])  # so the presence ends with the game, whatever was picked in the meantime
         r = self.start(dict(p["payload"]), early_record=False)
         if r.get("ok"):
             self._pending = None
@@ -5285,7 +6055,7 @@ class Api:
                 return {"error": str(e)}
         new = {"proc": proc, "exe": str(entry.get("exe") or ""), "title": title, "icon": icon,
                "extra": entry.get("extra") or None, "buttons": clean_buttons(entry.get("buttons")), "banner": str(entry.get("banner") or "") or None,
-               "ref": clean_ref(entry.get("ref")), "discord": clean_discord_id(entry.get("discord")), "enabled": True}
+               "ref": clean_ref(entry.get("ref")), "discord": clean_discord_id(entry.get("discord")), "follow": bool(entry.get("follow")), "media": bool(entry.get("media")), "layout": clean_layouts(entry.get("layout")), "enabled": True}
         if entry.get("icon_src") and isinstance(entry.get("icon_crop"), dict):  # keep the crop so it can be adjusted later
             new["icon_src"] = entry["icon_src"]
             new["icon_crop"] = entry["icon_crop"]
@@ -5304,8 +6074,9 @@ class Api:
             try:
                 if self._auto_entry is not None:
                     self._auto_entry = new
-                self._send(self._prepare({"title": new["title"], "icon": new["icon"], "extra": new["extra"],
-                                          "buttons": new["buttons"], "banner": new.get("banner"), "discord": new.get("discord")}))
+                self._send(self._prepare({"title": new["title"], "icon": new["icon"], "extra": new["extra"], "proc": proc,
+                                          "buttons": new["buttons"], "banner": new.get("banner"), "discord": new.get("discord"),
+                                          "follow": new["follow"], "media": new["media"], "layout": new["layout"]}))
             except Exception:
                 pass
         return {"verb": verb, "apps": apps}
@@ -5396,6 +6167,9 @@ class Api:
     def _tray_memory_maintenance(self):
         """Keep tray RAM low both while idle and while a Discord presence is running."""
         now = time.monotonic()
+        if not dv("ram_trim", True):
+            self._memory_maintenance_due = now + 30.0
+            return
         if self._updating:
             self._memory_idle_since = None
             self._memory_maintenance_due = now + 30.0
@@ -5415,7 +6189,7 @@ class Api:
             return
 
         discord_active = self._tray_discord_active()
-        ui_active = self._window_visible and (now - self._last_user_activity < 75.0)
+        ui_active = self._window_visible and (now - self._last_user_activity < dv("ui_idle_s", 75))
         # A long search is active user work even if it was launched just before hiding.
         busy_work = now < self._memory_busy_until
         idle = not discord_active and not ui_active and not busy_work
@@ -5482,7 +6256,7 @@ class Api:
                 self._tray_memory_maintenance()
             except Exception:
                 pass
-            time.sleep(5)
+            time.sleep(dv("watcher_s", 5.0))
 
     def _auto_check(self):
         apps = [a for a in self._cfg["apps"] if a.get("enabled", True)]
@@ -5522,7 +6296,8 @@ class Api:
         return {"title": src.get("title"), "icon": src.get("icon"), "extra": src.get("extra"),
                 "buttons": src.get("buttons") or [], "banner": src.get("banner"), "proc": (entry or {}).get("proc"), "exe": e.get("exe"),
                 "ref": src.get("ref") or e.get("ref"), "discord": src.get("discord") or e.get("discord"),
-                "started_at": started_at}
+                "follow": bool(src.get("follow") or e.get("follow")), "media": bool(src.get("media") or e.get("media")),
+                "layout": src.get("layout") or e.get("layout"), "loop": bool(src.get("loop")), "started_at": started_at}
 
     def _fall_back(self, running):
         """Shows the most recent earlier presence whose program is still running. False if there is none."""
@@ -5565,7 +6340,9 @@ class Api:
         try:
             payload = self._prepare({"title": entry["title"], "icon": entry.get("icon"), "extra": entry.get("extra"),
                                      "buttons": entry.get("buttons"), "banner": entry.get("banner"), "exe": entry.get("exe"),
-                                     "icon_src": entry.get("icon_src"), "icon_crop": entry.get("icon_crop"), "discord": entry.get("discord")})
+                                     "icon_src": entry.get("icon_src"), "icon_crop": entry.get("icon_crop"), "discord": entry.get("discord"),
+                                     "proc": entry.get("proc"), "follow": entry.get("follow"), "media": entry.get("media"),
+                                     "layout": entry.get("layout")})
             self._started_at = self._game_started(entry.get("proc")) or int(time.time())
             self._send(payload)
         except Exception:
@@ -5577,6 +6354,7 @@ class Api:
         self._stack.append(prev)
         self._auto_entry = entry
         self._game_proc = None
+        self._seen_running = False
         self._push("auto_started", self._view(entry, self._started_at, entry))
         self._promote(entry["proc"])
 
@@ -5585,7 +6363,8 @@ class Api:
         r = self.start({"title": entry["title"], "icon": entry.get("icon"), "extra": entry.get("extra"),
                         "buttons": entry.get("buttons"), "banner": entry.get("banner"), "exe": entry.get("exe"),
                         "proc": entry.get("proc"), "icon_src": entry.get("icon_src"), "icon_crop": entry.get("icon_crop"),
-                        "ref": entry.get("ref"), "discord": entry.get("discord")}, early_record=False)
+                        "ref": entry.get("ref"), "discord": entry.get("discord"), "follow": entry.get("follow"), "media": entry.get("media"),
+                        "layout": entry.get("layout")}, early_record=False)
         if r.get("error"):  # most likely Discord isn't open yet: keep trying quietly
             self._auto_entry = None
             self._auto_retry_at = time.time() + 8
@@ -5648,10 +6427,132 @@ class Api:
         path = paths[0] if isinstance(paths, (list, tuple)) else paths
         return {"name": Path(path).name, "exe": str(path), "title": ""}
 
+    def live_status(self, proc, follow, media, have=""):
+        """For the page: the text the status line follows ('' when there is none), and the media's picture when it changed."""
+        out = {"text": "", "sig": "", "thumb": None, "who": "", "music": False}
+        try:
+            if media:
+                m = self._media_reader().info(proc, have)
+                if m:
+                    out.update(text=clip_text(m["title"]), sig=m["sig"], thumb=m["preview"], who=clip_text(m["artist"]), music=m["music"])
+            if follow and not out["text"]:
+                out["text"] = clip_text(program_window_title(proc))
+        except Exception:
+            pass
+        return out
+
+    def window_title(self, proc):
+        """The window title the status line follows, '' when the program has no window to read."""
+        try:
+            return clip_text(program_window_title(proc))
+        except Exception:
+            return ""
+
+    # ---- advanced options
+    def layout_defaults(self, site=None):
+        """The layout each kind of presence has before it is changed, and what its texts can contain."""
+        sc = (self._cfg["ext"]["sites"].get(site) or {}) if site else {}
+        return {"game": layout_default("game"), "watch": layout_default("watch"), "loop": layout_default("loop"),
+                "music": layout_default("music", sc), "tokens": {k: list(v) for k, v in LAYOUT_TOKENS.items()}}
+
+    def _loop_running(self):
+        return bool(self._running and (self._last_payload or {}).get("loop"))
+
+    def _loop_payload(self):
+        lp = self._cfg["loop"]
+        return {"title": lp["title"] or "Lyrics", "icon": lp["icon"] or None, "extra": None, "buttons": [], "loop": True,
+                "layout": {"loop": lp["layout"]} if lp["layout"] else None, "proc": None}
+
+    def loop_get(self):
+        lp = self._cfg["loop"]
+        clk = LyricClock(lp)
+        return {**{k: v for k, v in lp.items() if k != "lines"}, "count": len(lp["lines"]),
+                "chunks": [[round(t, 1), w] for t, w in clk.chunks], "total": round(clk.total, 1), "min_every": max(2.0, float(dv("lyric_min_gap_s", 4.0))), "running": self._loop_running(),
+                "default": layout_default("loop")}
+
+    def loop_search(self, q):
+        """Songs with timed lyrics for the loop to pick from."""
+        try:
+            found = lyric_search(q)
+        except Exception:
+            return {"error": "Couldn't search right now."}
+        return [{"id": x["id"], "title": x["title"], "artist": x["artist"], "duration": x["duration"], "preview": x["preview"]} for x in found]
+
+    def loop_pick(self, i):
+        """Takes the timed lyrics of a search result for the loop."""
+        if not isinstance(i, int) or isinstance(i, bool):
+            return {"error": "Pick a song."}
+        entry, temp = lyric_by_id(i)
+        if not entry:
+            return {"error": "Couldn't load those lyrics. Try again." if temp else "Those lyrics have no timing."}
+        lines = [[t, w] for t, w in lrc_lines(entry["synced"])]
+        return self.loop_set({"source": "song", "id": entry["id"], "title": entry["title"], "artist": entry["artist"],
+                              "duration": entry["duration"], "lines": lines})
+
+    def loop_clear(self):
+        """Un-picks the song: its lyrics and the title and artist it brought go; the look stays."""
+        if self._loop_running():
+            return {"error": "Stop the loop first."}
+        return self.loop_set({"id": 0, "title": "", "artist": "", "duration": 0, "lines": []})
+
+    def loop_set(self, patch):
+        if isinstance(patch, dict):
+            old, new = self._cfg["loop"], clean_loop(patch, self._cfg["loop"])
+            gap = dv("lyric_min_gap_s", 4.0)
+            if loop_timeline(old, gap) != loop_timeline(new, gap):  # other lines or timing: from the start. A new look keeps its place
+                self._clock = None
+            self._cfg["loop"] = new
+            save_config(self._cfg)
+            if self._loop_running():  # the watcher sends it as soon as Discord allows
+                try:
+                    self._last_payload = self._prepare(self._loop_payload())
+                    self._dirty = True
+                except Exception:
+                    pass
+        return self.loop_get()
+
+    def loop_start(self):
+        """The loop becomes the presence, in place of the one that is up."""
+        if not loop_timeline(self._cfg["loop"])[0]:
+            return {"error": "Pick a song or write some lines first."}
+        if self._running:
+            self.stop(quiet=True)
+        self._clock = None
+        payload = self._loop_payload()
+        r = self.start(payload, early_record=False)
+        if r.get("error"):
+            return r
+        return {"ok": True, "view": self._view(self._last_payload or payload, self._started_at)}
+
+    def loop_now(self):
+        """Which line the running loop is on (for the list of lines)."""
+        if not self._loop_running():
+            return {"running": False, "k": -1}
+        return {"running": True, "k": self._lyric_clock().at()[3]}
+
     def set_program(self, name):
-        self._game_proc = name or None
-        self._seen_running = False
+        """Return the display name for a draft selection without changing the live monitor target."""
         return clean_name(Path(prog_name(name)).stem) if name else ""
+
+    def _bind_presence_program(self, proc):
+        """Commit the process that belongs to the presence currently sent to Discord."""
+        proc = str(proc or "").strip() or None
+        auto_proc = str((self._auto_entry or {}).get("proc") or "").strip()
+        if auto_proc and proc and auto_proc.lower() == proc.lower():
+            # A saved app still owns its lifecycle; _auto_check handles its close
+            # and any fallback to the presence underneath it.
+            self._game_proc = None
+            self._seen_running = False
+        else:
+            # A manual change away from an auto-started saved app becomes the
+            # new owner. Do not later restore an older stack frame over that edit.
+            self._auto_entry = None
+            self._stack = []
+            self._game_proc = proc
+            try:
+                self._seen_running = bool(proc and proc.lower() in self._running_names(fresh=True))
+            except Exception:
+                self._seen_running = False
 
     # ---- icon editing
     def apply_icon(self, src, view):
@@ -5699,6 +6600,7 @@ class Api:
                 self._app_in_use = app_id
             self._started_at = self._game_started(orig.get("proc")) or int(time.time())
             self._send(payload)
+            self._bind_presence_program(orig.get("proc"))
         except Exception as e:
             self._rpc = None
             self._starting = False
@@ -5709,6 +6611,7 @@ class Api:
         self._refresh_tray()  # the tray menu was built before this: enable "Stop presence"
         self._monitor_id += 1
         threading.Thread(target=self._monitor, args=(self._monitor_id,), daemon=True).start()
+        threading.Thread(target=self._title_watch, args=(self._monitor_id,), daemon=True).start()
         if not early_record:
             self._record_recent(payload, orig)
         return {"ok": True, "started_at": self._started_at}
@@ -5716,9 +6619,12 @@ class Api:
     def update(self, payload):
         if not self._running:
             return {"error": "not_running"}
+        if self._loop_running() and not payload.get("loop"):  # the loop is changed in Advanced options; this would turn it into a plain presence
+            return {"error": "The lyrics loop is running. Change it in Advanced options, or stop it first."}
         try:
             sent = self._prepare(payload)
             self._send(sent)
+            self._bind_presence_program(payload.get("proc"))
             self._record_recent(sent, payload, touch=False)
             return {"ok": True}
         except Exception as e:
@@ -5731,6 +6637,8 @@ class Api:
             self._auto_dismissed.add(self._auto_entry["proc"].lower())
         self._auto_entry = None
         self._stack = []
+        self._game_proc = None
+        self._seen_running = False
         was = self._running
         self._running = False
         self._started_at = None
@@ -5765,7 +6673,97 @@ class Api:
             rpc.connect()
             self._rpc, self._app_in_use = rpc, app_id
 
-    def _send(self, p):
+    def _media_reader(self):
+        if self._media is None:
+            self._media = MediaReader(self)
+        return self._media
+
+    _dirty = False  # the presence was edited while it is up: the watcher sends it when Discord allows
+
+    @staticmethod
+    def _is_live(p):
+        """True when what the presence shows changes by itself: its program's window title or media, or a lyric line."""
+        if not p:
+            return False
+        lays = p.get("layout")
+        if p.get("loop") or layout_uses(lays, "lyric", "next"):
+            return True
+        return bool(p.get("proc")) and bool(p.get("follow") or p.get("media") or layout_uses(lays, "window"))
+
+    def _lyric_clock(self):
+        clk = getattr(self, "_clock", None)
+        if clk is None:
+            clk = self._clock = LyricClock(self._cfg.get("loop"))
+        return clk
+
+    def _window_title(self, proc):
+        t = clip_text(program_window_title(proc))
+        if t:
+            self._last_window = (proc, t)
+        elif self._last_window and self._last_window[0] == proc:
+            t = self._last_window[1]  # the window is gone for a while: the last title seen
+        return t or None
+
+    def _live(self, p):
+        """What the program adds to this presence right now: {'extra', 'icon', 'start', 'wait', 'media', 'window', 'lyric', 'next'},
+        a part None when it has nothing. What it plays comes first (title, thumbnail, and the video's position as the time
+        while it plays); then its window title."""
+        live = {"extra": None, "icon": None, "start": None, "wait": False, "media": None, "window": None, "lyric": None, "next": None}
+        lays = p.get("layout")
+        if p.get("loop") or layout_uses(lays, "lyric", "next"):
+            live["lyric"], live["next"], self._lyric_in, _ = self._lyric_clock().at()
+        proc = p.get("proc")
+        if not proc:
+            return live
+        if p.get("media"):
+            m = self._media_reader().info(proc)
+            if m:
+                live["extra"], live["icon"], live["wait"] = clip_text(m["title"]) or None, m["thumb"], m["wait"]
+                live["media"] = {"title": clip_text(m["title"]), "artist": clip_text(m["artist"]), "music": m["music"]}
+                if m["playing"] and m["duration"]:  # a video: the time is its position, a paused one goes back to the app's time
+                    live["start"] = int(time.time() - m["position"])
+        follow = p.get("follow") and not live["extra"]
+        if follow or layout_uses(lays, "window"):
+            t = self._window_title(proc)
+            live["window"] = t
+            if follow:
+                live["extra"] = t
+        return live
+
+    @staticmethod
+    def _live_same(a, b, lyric=True):
+        a, b = a or {}, b or {}
+        for k in ("extra", "icon", "media", "window") + (("lyric",) if lyric else ()):
+            if a.get(k) != b.get(k):
+                return False
+        if (a.get("start") is None) != (b.get("start") is None):
+            return False
+        return a.get("start") is None or abs(a["start"] - b["start"]) <= 3
+
+    def _send(self, p, live=None):
+        with self._send_lock:
+            return self._send_now(p, live)
+
+    def _layout_ctx(self, p, live, kind, title, extra):
+        """What the {tokens} of a layout stand for right now."""
+        lp = self._cfg.get("loop") or {}
+        media = (live or {}).get("media") or {}
+        proc = p.get("proc")
+        return {"name": title, "status": extra if kind != "watch" else clip_text(p.get("extra")),
+                "window": (live or {}).get("window") or "", "program": clean_name(Path(prog_name(proc)).stem) if proc else "",
+                "media": media.get("title") or "", "channel": media.get("artist") or "",
+                "song": lp.get("title") or "", "artist": lp.get("artist") or "", "notes": NOTES,
+                "lyric": (live or {}).get("lyric") or "", "next": (live or {}).get("next") or "",
+                "cover": (live or {}).get("icon") or "", "icon": p.get("icon") or ""}
+
+    def _send_now(self, p, live=None):
+        if self._is_live(p):
+            live = live or self._live(p)
+        else:
+            live = None
+        self._live_shown = live
+        self._title_sent_at = time.monotonic()
+        self._dirty = False
         game = clean_discord_id(p.get("discord"))
         want = game or self._app_id()
         if self._rpc is not None and self._app_in_use not in (None, want):
@@ -5774,21 +6772,45 @@ class Api:
         title = clip_text(p["title"])
         self._current_title = title
         self._refresh_tray()
-        extra = clip_text(p["extra"]) if p.get("extra") else None
+        extra = clip_text((live and live["extra"]) or p.get("extra")) or None
+        started = (live and live["start"]) or self._started_at
         params = inspect.signature(self._rpc.update).parameters
         has_name = "name" in params
         kw = {
             "name": title if has_name else None,  # newer pypresence/Discord: custom activity name
             "details": None if has_name else title,
             "state": extra,
-            "large_image": p.get("icon") or None,
+            "large_image": (live and live["icon"]) or p.get("icon") or None,
             "large_text": title,
-            "start": self._started_at if self._cfg["show_timer"] else None,
+            "start": started if self._cfg["show_timer"] else None,
             "status_display_type": None if has_name else 2,
             "buttons": clean_buttons(p.get("buttons")) or None,
         }
+        media = live and live.get("media")
+        if media and not game:
+            # something is playing: "Watching <who made it>" (or "Listening to" for a song), its title, and the program as the status line
+            who = media["artist"] or None
+            kw.update({"name": (who or title) if has_name else None, "details": pad2(media["title"]),
+                       "state": pad2(title) if who else None,
+                       "activity_type": ActivityType.LISTENING if media["music"] else ActivityType.WATCHING})
+        game_state = extra
+        kind = "loop" if p.get("loop") else ("watch" if media else "game")
+        lay = (p.get("layout") or {}).get(kind) or (layout_default("loop") if kind == "loop" else None)
+        if lay:  # laid out by the person (Advanced options)
+            r = layout_fields(lay, self._layout_ctx(p, live, kind, title, extra), kw["large_image"])
+            if game:  # Discord supplies the name, the picture and the game's page: the status line is the only one that is ours
+                game_state = r["state"] or extra
+                if not r["timer"]:
+                    kw["start"] = None
+            else:
+                kw.update({"name": r["name"] if has_name else None, "details": r["details"] or (None if has_name else r["name"]),
+                           "state": r["state"], "large_image": r["large_image"], "large_text": r["large_text"],
+                           "small_image": r["small_image"], "small_text": r["small_text"],
+                           "status_display_type": r["status_display_type"], "activity_type": r["activity_type"]})
+                if not r["timer"]:
+                    kw["start"] = None
         if game:  # Discord supplies the name, the picture and the game's page: only the lines below it are ours
-            kw = {"state": extra, "start": kw["start"]}
+            kw = {"state": game_state, "start": kw["start"]}
         def update():
             with self._rpc_operation_lock:
                 self._rpc.update(**{k: v for k, v in kw.items() if v is not None and k in params})
@@ -5797,10 +6819,44 @@ class Api:
         else:
             update()
 
+    def _title_watch(self, my_id):
+        """While the presence follows something (its window title, what it plays, a lyric): a change is sent when it has settled
+        and Discord allows it. A lyric line that moves on, or an edit, doesn't need to settle."""
+        seen = None  # a changed state is sent once it has been the same on two looks, so one that flickers isn't
+        self._lyric_in = 3600.0
+        while self._running and my_id == self._monitor_id:
+            time.sleep(max(0.25, min(dv("title_poll_s", 2.0), self._lyric_in)))
+            with self._send_lock:
+                p = self._last_payload
+                if not (self._running and my_id == self._monitor_id):
+                    return
+                if self._lost or not self._is_live(p):
+                    seen = None
+                    continue
+                live = self._live(p)
+                same = self._live_same(live, self._live_shown)
+                if live["wait"] or (same and not self._dirty):
+                    seen = None  # nothing new, or its picture is still being uploaded
+                    continue
+                if self._dirty or self._live_same(live, self._live_shown, lyric=False):
+                    gap = dv("lyric_min_gap_s", 4.0)
+                else:
+                    if not self._live_same(live, seen):
+                        seen = live
+                        continue
+                    gap = dv("title_min_gap_s", 5.0)
+                if time.monotonic() - self._title_sent_at < gap:
+                    continue  # Discord only takes a few updates: wait, the change is kept
+                try:
+                    self._send(p, live)
+                    seen = None
+                except Exception:
+                    pass
+
     def _monitor(self, my_id):
         """While the presence is on: stops it when the chosen program closes, and brings it back if Discord restarts."""
         while self._running and my_id == self._monitor_id:
-            time.sleep(5)
+            time.sleep(dv("monitor_s", 5.0))
             if not self._running or my_id != self._monitor_id:  # stopped, or a newer presence has its own monitor
                 return
             names = self._running_names()

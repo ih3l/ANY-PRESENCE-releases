@@ -96,9 +96,9 @@ main{flex:1;overflow:hidden;padding:6px 20px 18px;min-height:0;min-width:0}
 .help ol{padding-left:18px}.help p,.help li{color:var(--soft);line-height:1.55;margin-bottom:8px;user-select:text;-webkit-user-select:text}
 .col{display:flex;flex-direction:column;min-height:0;min-width:0}
 .scroll{overflow-y:auto;padding-right:10px}
-.scroll::-webkit-scrollbar,.results::-webkit-scrollbar,.plist::-webkit-scrollbar{width:8px}
-.scroll::-webkit-scrollbar-thumb,.results::-webkit-scrollbar-thumb,.plist::-webkit-scrollbar-thumb{background:var(--neutral-hi);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
-.scroll::-webkit-scrollbar-track,.results::-webkit-scrollbar-track,.plist::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
 
 h2{font-size:14px;font-weight:600}
 .row{display:flex;align-items:center;gap:8px}
@@ -175,15 +175,17 @@ input::placeholder{color:var(--muted)}
 .mlines p.near{opacity:.8;color:var(--soft)}.mlines p.cur{opacity:1;color:var(--text)}.mlines p.brk{font-size:16px}
 .mmsg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);line-height:1.5;pointer-events:none}.mmsg:empty{display:none}
 .mpick{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px 14px 0;background:var(--frame)}.mpick[hidden]{display:none}.mpick .results{margin-top:10px}
-#mset{padding:0 14px;overflow-y:auto;min-height:0}
+#mset{display:flex;flex-direction:column;padding:0 14px;overflow:hidden;min-height:0;flex:1 1 auto}#mrows{flex:0 1 auto;min-height:0;overflow-y:auto}#mset .seg button[disabled]{opacity:.4;cursor:default}
 .mrow{padding:10px 0;border-bottom:1px solid var(--border)}.mrow:last-child{border-bottom:0}
 .mrl{display:flex;align-items:center;justify-content:space-between;min-height:22px}.mrl span{font-weight:500}
 .mrl .q{width:24px;height:24px;margin-right:-4px}.mrl .q svg{width:16px;height:16px}
 .mrow small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35;margin-bottom:6px}
 .mrow .seg{display:flex;margin-top:6px}.mrow small+.seg{margin-top:0}.mrow .seg button{flex:1;padding:5px 4px;font-size:12px}
-.mtoggles{display:flex;align-items:center;gap:28px;height:40px;padding:0 4px;flex:none}
+.mtoggles{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;margin-top:auto;padding:4px 0 12px;border-top:1px solid var(--border);flex:none}
 .mtg{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:500;cursor:pointer}.mtg:focus-visible{outline:2px solid var(--accent-on);outline-offset:4px;border-radius:6px}
-.mtoggles .q{margin:0 0 0 -16px}
+.mtoggles .mtg{grid-column:1;flex-direction:row-reverse;justify-content:space-between;min-height:36px;width:100%}.mtoggles .q{grid-column:2;margin:0 -4px 0 0}
+#madv{grid-column:1/-1;justify-content:center;margin-top:6px}
+@media (max-height:700px){#mset .mrow{padding:7px 0}#mset .mrow small{display:none}.mtoggles{padding:2px 0 10px}.mtoggles .mtg{min-height:32px}}
 #mglow{gap:8px;font-size:12.5px}#mglow .tg{width:30px;height:18px;border-radius:10px}#mglow .tg::after{top:3px;left:3px;width:12px;height:12px}#mglow .tg.on::after{transform:translateX(12px)}#mglow small{font-size:11.5px;font-weight:400;color:var(--muted)}
 .res.pick{cursor:pointer}.res .t small.pv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}.res .badge{font-size:10.5px;font-weight:600;color:var(--accent-on);flex:none}
 .mhint{color:var(--muted);padding:6px 2px;line-height:1.5}
@@ -331,7 +333,9 @@ input::placeholder{color:var(--muted)}
 .dr>svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .dr .grow{flex:1}
 button.dr{cursor:pointer}button.dr:hover{color:var(--text)}button.dr[hidden]{display:none}
-#keepicon.on,#discordgame.on{color:var(--text)}#keepicon.on .tg,#discordgame.on .tg{background:var(--accent)}#keepicon.on .tg::after,#discordgame.on .tg::after{transform:translateX(16px)}
+#keepicon.on,#discordgame.on,#followtitle.on,#mediainfo.on{color:var(--text)}#keepicon.on .tg,#discordgame.on .tg,#followtitle.on .tg,#mediainfo.on .tg{background:var(--accent)}#keepicon.on .tg::after,#discordgame.on .tg::after,#followtitle.on .tg::after,#mediainfo.on .tg::after{transform:translateX(16px)}
+.dr2{display:grid;grid-template-columns:1fr 1fr}.dr+.dr2,.dr2+.dr{border-top:1px solid var(--border)}.dr2 .dr{min-width:0;padding:5px 10px;gap:8px}.dr2 .dr+.dr{border-top:0;border-left:1px solid var(--border)}.dr2 .dr .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inline.extra[readonly]{cursor:default}
 .iconurl:has(input:disabled){opacity:.5}
 .dgt{display:flex;gap:6px;min-width:0;overflow:hidden;white-space:nowrap}.dgt small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .dr .cbtns{margin:0;flex:0 1 auto;min-width:0;gap:6px}
@@ -439,7 +443,7 @@ button.dr{cursor:pointer}button.dr:hover{color:var(--text)}button.dr[hidden]{dis
 .vp.fs .vc button{width:36px;height:36px}
 .vp.fs .vc svg{width:20px;height:20px}
 .vp.fs .vbig i{width:76px;height:76px}.vp.fs .vbig svg{width:30px;height:30px}
-.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin;width:min(100%,520px);flex:none}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;width:min(100%,520px);flex:none}
 .strip button{flex:none;width:104px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;position:relative;border:2px solid transparent;background:var(--input);opacity:.75;transition:opacity .15s,border-color .15s}
 .strip button:hover{opacity:1}.strip button.on{border-color:var(--accent-on);opacity:1}
 .strip img{width:100%;height:100%;object-fit:cover;display:block}
@@ -571,6 +575,301 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .check.on .box{background:var(--accent);border-color:var(--accent)}
 .check .box svg{width:11px;height:11px;stroke:var(--on-accent);stroke-width:3;opacity:0}
 .check.on .box svg{opacity:1}
+.devbtn{height:24px;padding:0 9px;margin-right:6px;border-radius:7px;background:var(--neutral);color:var(--soft);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;transition:background .15s,color .15s}
+.devbtn:hover{background:var(--neutral-hi);color:var(--text)}
+.devbtn.on{background:var(--lead-on-bg);color:var(--lead-on-fg)}
+.dev-modal{width:900px;max-width:calc(100vw - 24px);height:min(660px,calc(100vh - 24px));padding:0;display:flex;flex-direction:column;overflow:hidden}
+.dev-head{flex:none;display:flex;align-items:center;gap:12px;padding:14px 18px 10px}
+.dev-head h2{margin:0;flex:none}
+.dev-head h2 small{color:var(--muted);font-weight:400}
+.dev-search{flex:1;min-width:0;position:relative}
+.dev-search:before{content:">";position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--accent-on);font:12.5px ui-monospace,Consolas,monospace;pointer-events:none}
+.dev-search input{width:100%;height:32px;background:var(--input);border:1px solid var(--border);border-radius:9px;padding:0 10px 0 26px;outline:0;transition:border-color .15s;font:12.5px ui-monospace,Consolas,monospace}
+.dev-search input:focus{border-color:var(--accent-on)}
+.dev-tabs{flex:none;display:flex;gap:10px;padding:0 18px;border-bottom:1px solid var(--border);overflow-x:auto}
+.dev-tabs::-webkit-scrollbar{display:none}
+.dtab{position:relative;display:inline-flex;align-items:center;gap:6px;padding:9px 4px 10px;color:var(--soft);font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s}
+.dtab:hover{color:var(--text)}
+.dtab.on{color:var(--text);border-bottom-color:var(--accent)}
+.dtab em{font-style:normal;font-size:10.5px;font-weight:700;min-width:16px;height:16px;padding:0 5px;border-radius:8px;display:inline-grid;place-items:center;background:var(--lead-on-bg);color:var(--lead-on-fg)}
+.dtab em[hidden]{display:none}
+.dseg{flex:none;display:flex;gap:2px;padding:3px;background:var(--input);border:1px solid var(--border);border-radius:9px}
+.dseg button{height:24px;padding:0 12px;border-radius:6px;font-weight:500;color:var(--soft)}
+.dseg button.on{background:var(--lead-on-bg);color:var(--lead-on-fg)}
+.dev-count{color:var(--muted);font-size:12px}
+.dev-body{flex:1;min-height:0;overflow-y:auto;padding:2px 18px 12px}
+.dgrp{padding-top:10px}
+.dgrp>h3{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 0 4px}
+.drow{position:relative;display:flex;align-items:center;gap:12px;height:32px;padding:0 8px 0 10px;margin:0 -8px;border-radius:8px;min-width:0}
+.drow:hover{background:var(--input)}
+.drow.ch{background:var(--lead-on-bg);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.dkey{flex:none;width:190px;font:11.5px ui-monospace,Consolas,monospace;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlab{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow.ch .dlab{color:var(--accent-on)}
+.dwas{flex:none;width:64px;text-align:right;font:11.5px ui-monospace,Consolas,monospace;color:var(--muted);text-decoration:line-through;font-variant-numeric:tabular-nums}
+.dnum{display:inline-flex;align-items:center;gap:6px;flex:none}
+.dnum input{width:84px;height:24px;text-align:right;background:var(--input);border:1px solid var(--border);border-radius:6px;padding:0 8px;outline:0;font:12px ui-monospace,Consolas,monospace;-moz-appearance:textfield}
+.drow.ch .dnum input{border-color:var(--accent-on)}
+.dnum input::-webkit-outer-spin-button,.dnum input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.dnum input:focus{border-color:var(--accent-on)}
+.dnum i{font-style:normal;color:var(--muted);font-size:11.5px;width:26px}
+.dtgw{width:84px;flex:none;display:flex;justify-content:flex-end;margin-right:32px}
+.drst{width:24px;height:24px;border-radius:7px;background:transparent;display:grid;place-items:center;color:var(--soft);flex:none;transition:background .15s,color .15s}
+.drst svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.drst:hover:not(:disabled){background:var(--neutral-hi);color:var(--text)}
+.drst:disabled{opacity:.3;cursor:default}
+.drow input:disabled{opacity:.45}
+.drow .tg:disabled{opacity:.45;cursor:default}
+.dev-body.off .drow{opacity:.55}
+.dev-empty{padding:40px 0;text-align:center;color:var(--muted)}
+.dev-foot{flex:none;display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--border)}
+.dev-foot .sp{flex:1}
+.dlive{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:6px 0}
+.dstat{background:var(--input);border:1px solid var(--border);border-radius:10px;padding:8px 10px;min-width:0}
+.dstat span{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dstat b{display:block;font-size:15px;font-variant-numeric:tabular-nums;margin-top:2px}
+.dstat.hot b{color:var(--err)}
+.dlog{height:150px;overflow:auto;margin:6px 0 0;padding:8px 10px;background:var(--input);border:1px solid var(--border);border-radius:10px;font:11.5px/1.5 ui-monospace,Consolas,monospace;color:var(--soft);white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
+.djson{width:100%;height:120px;margin-top:6px;resize:vertical;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:8px 10px;outline:0;font:11.5px/1.5 ui-monospace,Consolas,monospace;color:var(--soft)}
+.djson:focus{border-color:var(--accent-on)}
+.dbar{display:flex;align-items:center;gap:8px;margin-top:8px}
+.dbar .err-msg{margin:0;max-width:none;flex:1}
+.nomotion *,.nomotion *::before,.nomotion *::after{animation:none!important;transition:none!important}
+@media (max-width:820px){.dkey{display:none}.dwas{display:none}.dlive{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- maximized window ---------- */
+.blk{display:contents}.gdetail{display:none}
+.bpg>.sec+.prog{margin-top:0}
+@media (min-width:1200px) and (min-height:700px){
+main{padding:10px 28px 22px}
+/* presence */
+#page-presence.on{grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"hero hero" "find look" "find pg";gap:18px 28px}
+#page-presence>.col{display:contents}
+.bon,.bact{grid-area:hero}.bon{display:block;position:relative;min-width:0}
+.bon .sec{position:absolute;top:12px;right:16px;height:auto;z-index:3}.bon .sec h2{display:none}
+.bon .card{position:relative;overflow:hidden;margin-top:0;height:clamp(236px,32vh,312px);padding:20px 26px 22px;padding-right:calc(min(440px,46%) + 52px);border-radius:18px;display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;column-gap:22px;align-items:end;
+  background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 12%,var(--bg)) 0%,color-mix(in srgb,var(--accent) 40%,var(--bg)) 40%,color-mix(in srgb,var(--accent) 66%,var(--bg)) 64%,color-mix(in srgb,var(--accent) 18%,var(--bg)) 100%)}
+.bon .card::before{content:"";position:absolute;right:-40px;top:-60px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 52%,transparent),transparent 65%);pointer-events:none}
+.bon .card.hasbn::before{display:none}
+.bon .card::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,color-mix(in srgb,var(--bg) 96%,transparent) 0%,color-mix(in srgb,var(--bg) 80%,transparent) 36%,transparent 84%);pointer-events:none}
+.bon .card>*,.bon .cover,.bon .fields{position:relative;z-index:1}
+.bon .card>.cbg{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;pointer-events:none;opacity:0;transition:opacity .4s}
+.bon .card>.cbg.on{opacity:1}
+.bon .card-body{display:contents}
+.bon .card-top{grid-column:2;grid-row:2;justify-content:flex-start;gap:10px;margin:0 0 2px;padding:0}
+.bon .label{letter-spacing:.1em;font-weight:600;color:var(--soft)}
+.bon .card-top .chip{background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.bon .cover{grid-column:1;grid-row:2/4;width:132px;height:132px;border-radius:18px;border:2px solid color-mix(in srgb,var(--text) 22%,transparent)}.bon .cover .letter{font-size:50px}
+.bon .fields{grid-column:2;grid-row:3;text-shadow:0 1px 14px color-mix(in srgb,var(--bg) 85%,transparent)}
+.bon .inline.title{font-size:34px;height:52px}.bon .inline.extra{font-size:14px;height:34px;color:var(--soft)}.bon .elapsed{font-size:13px;color:var(--soft)}
+.bact{display:contents}
+.bact .actions{grid-area:hero;align-self:end;justify-self:end;position:relative;z-index:2;width:min(440px,46%);margin:0 26px 22px 0;padding:0}
+.bact .actions .btn{height:44px}
+.bact .status{grid-area:hero;align-self:start;justify-self:start;position:relative;z-index:2;width:fit-content;max-width:46%;height:auto;max-height:40px;margin:14px 0 0 26px;padding:5px 12px;border-radius:9px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(6px);text-align:left;pointer-events:none}
+.bact .status:empty{display:none}
+.blook{grid-area:look;display:block;min-width:0}.blook .dl{margin-top:0}
+.bpg{grid-area:pg;display:block;align-self:start;min-width:0}.bpg .prog{margin-top:0}
+.bfind{grid-area:find;display:flex;flex-direction:column;min-width:0;min-height:0}.bfind .sec{margin-top:0!important}
+#results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-content:start}
+#results .res{margin-bottom:0;padding:8px 12px 8px 8px}
+#results .res>img,#results .res>.ph{width:150px;height:70px;border-radius:9px}
+#results .skeleton{margin-bottom:0;height:86px}
+#results .empty{grid-column:1/-1;height:240px}
+/* music */
+#page-music.on{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto auto minmax(0,1fr) auto;gap:14px 28px}
+.mmain,.mleft,.mside{display:contents}
+.mlpanel{grid-column:1;grid-row:1/-1;border-radius:20px}
+#page-music .sec{grid-column:1;grid-row:1;position:relative;z-index:3;align-self:start;margin:10px 18px 0;height:34px}#page-music .sec h2{display:none}
+.mbar{grid-column:2;grid-row:1;flex-direction:column;align-items:stretch;height:auto;padding:0;gap:12px;background:none;border:0;--mcv:clamp(100px,calc(100vh - 700px),360px)}
+.mbar .cover{width:min(100%,var(--mcv));height:auto;aspect-ratio:1;border-radius:20px;align-self:center}.mbar .cover .letter{font-size:80px}
+.mnow{width:auto}.mbar .mt{font-size:22px;font-weight:700;line-height:1.2}.mbar .ms{height:auto;font-size:14px;margin-top:2px}
+.mpl{width:100%;flex-direction:row;align-items:center;gap:14px}.mpl .mprog{flex:1;width:auto}.mctl{flex:none}
+#msites{grid-column:2;grid-row:2}#msites button{white-space:nowrap;padding-left:6px;padding-right:6px}
+#mset{grid-column:2;grid-row:3/-1;align-self:stretch}
+#mset .mrow small{display:none}
+@media (max-height:1100px){.mrow{padding:6px 0}.mtoggles{padding:2px 0 8px}.mtoggles .mtg{min-height:30px}#madv{margin-top:2px}}
+.mlines{padding:0 56px;gap:18px;text-align:center}
+.mlines p{font-size:25px}.mlines p.near{font-size:30px}.mlines p.cur{font-size:clamp(34px,3.1vw,52px)}.mlines p.brk{font-size:22px}
+/* my games */
+#page-recent.on{display:grid;grid-template-columns:400px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:0 28px}
+#page-recent>.sec{grid-column:1;grid-row:1}
+#page-recent>.gtools{grid-column:1;grid-row:2;flex-wrap:wrap;margin:8px 0 14px}
+#page-recent>.reclist{grid-column:1;grid-row:3}
+#page-recent .gtools .field{flex:1 1 100%}#page-recent .sortwrap{flex:1}.sortbtn{width:100%}.menu{right:auto;left:0}.viewseg{display:none}
+#page-recent .rtile{cursor:pointer}#page-recent .rtile.sel{border-color:var(--accent-on);background:var(--sel-bg)}
+#page-recent .rgrid.list{margin-top:0}#page-recent .rgrid.list .rtile{padding:8px}
+#page-recent .rtile .pl,#page-recent .rtile .icon-btn{display:none}
+#page-recent>.gdetail{display:flex;grid-column:2;grid-row:1/-1;flex-direction:column;gap:16px;min-width:0;min-height:0;overflow-y:auto;padding:0 4px 4px 0}
+.gdetail .hero{margin-bottom:0;min-height:300px;align-items:flex-end;padding:26px}
+.gdetail .hero .hi{width:120px;height:120px}.gdetail .hero h3{font-size:34px}.gdetail .hero small{font-size:14px}
+.gdetail .hero .hbg,.gdetail .hero>.hbgw{width:100%;-webkit-mask-image:linear-gradient(to top,transparent,#000 78%);mask-image:linear-gradient(to top,transparent,#000 78%)}
+.gdetail .hero .btn{height:44px;padding:0 24px}
+.gstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gstat{border-radius:12px;background:var(--frame);border:1px solid var(--border);padding:12px 14px}
+.gstat small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:3px}.gstat b{font-size:16px;font-weight:600}
+.gacts{display:flex;gap:10px;flex-wrap:wrap}
+.gfix{padding:0}
+.ginfo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px 24px;align-items:start;padding-top:4px}
+.ginfo>.info-pane.one,.ginfo>.info-state{grid-column:1/-1}
+.ginfo .info-pane{padding:0;min-height:0;overflow:visible}
+.ginfo .info-pane[data-tab=overview]{display:contents}
+.ginfo .info-pane.md.on{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:stretch;gap:10px;overflow:visible}
+.ginfo .mv,.ginfo .strip{width:100%}
+.ginfo .info-col{overflow:visible;padding:0}
+.ginfo .info-pane[data-tab=overview]>.info-col:first-child{grid-column:1;grid-row:1}
+.ginfo .info-pane[data-tab=overview]>.info-col:nth-child(2){grid-column:2;grid-row:1/span 2}
+.ginfo:has(.md) .info-pane[data-tab=overview]>.info-col:first-child{grid-row:2}
+.ginfo .info-pane.one[data-tab=overview]>.info-col:first-child{grid-column:1/-1}
+#gdetail .hero h3{cursor:default;text-decoration:none}
+}
+
+.secr{display:flex;align-items:center;gap:8px;flex:none}
+.sec h2{white-space:nowrap}
+#advbtn,#madv{white-space:nowrap;flex:none}
+@media (max-width:900px){#advbtn span{display:none}#advbtn{padding:7px 9px}}
+.pill.on{background:var(--sel-bg);color:var(--accent-on)}
+.modal.adv{width:880px;max-width:calc(100vw - 24px);height:min(700px,calc(100vh - 28px));padding:0;display:flex;flex-direction:column;overflow:hidden}
+.adv-head{display:flex;align-items:center;gap:12px;padding:12px 16px 10px;flex:none}
+.adv-ctx{flex:1;min-width:0;text-align:right;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adv-pane{display:none;flex:1;min-height:0;padding:0 16px 14px;gap:16px}
+.adv-pane.on{display:flex}
+.adv-foot{display:flex;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid var(--border);flex:none}
+.adv-foot[hidden]{display:none}.adv-msg{flex:1;min-width:0;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:16px;flex:1;min-width:0;min-height:0}
+.ed-prev{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:0 2px 6px 0;align-content:flex-start}
+.ed-ctl{min-height:0;overflow-y:auto;padding-right:6px}
+.ed-ctl .mrow{padding:7px 0}.ed .mrl{min-height:18px}
+.ed-kinds{align-self:flex-start;display:inline-flex}.ed-kinds[hidden]{display:none}
+.dm{background:var(--discord);border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:14px}
+.dm-member{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.08)}
+.dm-av{position:relative;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-hi));flex:none}
+.dm-av::after{content:"";position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:#3BA55D;border:2px solid var(--discord)}
+.dm-who{min-width:0;flex:1}.dm-who b{display:block;font-size:13.5px}.dm-who small{display:block;color:var(--discord-text);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dm-who small em{font-style:normal;font-weight:700;color:var(--text)}
+.dm-card{border:1px solid var(--border);border-radius:12px;padding:12px 14px 14px;background:rgba(127,127,127,.05)}
+.dm-head{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--discord-text);margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-body{display:flex;gap:16px;align-items:center}
+.dm-img{position:relative;width:92px;height:92px;border-radius:12px;background:var(--input);border:1px solid var(--border);flex:none;display:grid;place-items:center}
+.dm-img>img{width:100%;height:100%;object-fit:cover;border-radius:11px;display:block}
+.dm-img .letter{font-size:34px;font-weight:700;color:var(--muted)}
+.dm-img>img[hidden],.dm-img .letter[hidden],.dm-small[hidden]{display:none}
+.dm-small{position:absolute;right:-8px;bottom:-8px;width:34px;height:34px;border-radius:50%;background:var(--input);border:3px solid var(--discord);overflow:hidden}
+.dm-small img{width:100%;height:100%;object-fit:cover;display:block}
+.dm-txt{flex:1;min-width:0}
+.dm-txt .inline{height:28px}.dm-name{font-weight:700;font-size:15px}.dm-details,.dm-state{color:var(--discord-text)}
+.dm-time{display:block;width:100%;text-align:left;color:var(--discord-text);padding:2px 0;height:24px;border-radius:6px;cursor:pointer;font-size:13px}.dm-time:hover{color:var(--text)}.dm-time.off{opacity:.45;font-style:italic}
+.dm-time .pg{display:inline-block;vertical-align:middle;width:46%;height:4px;border-radius:2px;background:var(--neutral-hi);margin:0 8px;overflow:hidden}.dm-time .pg i{display:block;width:35%;height:100%;background:var(--discord-text)}
+.ed .url{width:100%;min-width:0;height:32px;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:0 12px;outline:0;margin-top:6px}.ed .url:focus{border-color:var(--accent-on)}.ed .url[hidden]{display:none}
+.ed .mrow .seg{display:flex;margin-top:4px}.ed .mrow .seg button{flex:1 1 auto;padding:4px 6px;white-space:nowrap}
+.ed .mrow .seg button[disabled]{opacity:.4;cursor:default}
+.ed-tray{padding:2px 2px 0}.ed-tray .mrl{margin-bottom:6px;min-height:30px}.ed-tray .mrl span{font-weight:500}
+.toks{display:flex;flex-wrap:wrap;gap:6px}
+.tk{padding:4px 9px;border-radius:8px;background:var(--neutral);color:var(--soft);font-size:12px;font-family:ui-monospace,Consolas,monospace}.tk:hover{background:var(--neutral-hi);color:var(--text)}
+.lp{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.lp[hidden],.ed[hidden]{display:none}
+.lp-col{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.lp-fill{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.lp .seg{display:flex}.lp .seg button{flex:1 1 auto;padding:5px 8px}.lp .seg button[disabled]{opacity:.4;cursor:default}
+.lp input,.lp textarea{width:100%;min-width:0;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:0 12px;outline:0;height:34px}
+.lp textarea{flex:1;height:auto;min-height:60px;padding:9px 12px;resize:none;line-height:1.4}
+.lp input:focus,.lp textarea:focus{border-color:var(--accent-on)}
+.lp-own{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 2px 2px 0}
+.lpo{display:flex;align-items:center;gap:6px;flex:none;min-width:0;border-radius:8px}
+.lpo .h{width:14px;height:34px;flex:none;display:grid;place-items:center;color:var(--muted);cursor:grab;touch-action:none}
+.lpo .h:hover{color:var(--text)}.lpo .h svg{width:10px;height:14px;fill:currentColor}
+.lpo .t{flex:1;min-width:0}
+.lp .lpo .num{width:54px;padding:0 4px}
+.lpo .num::-webkit-inner-spin-button{display:none}
+.lpo .x{width:26px;height:26px;flex:none;border-radius:7px;display:grid;place-items:center;color:var(--muted)}
+.lpo .x:hover{background:var(--neutral);color:var(--text)}
+.lpo .x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.lpo.drag{opacity:.5}.lpo.over{box-shadow:0 -4px 0 -2px var(--accent-on)}.lpo.overend{box-shadow:0 4px 0 -2px var(--accent-on)}
+.lp [hidden]{display:none!important}
+.res.lsel{border-color:var(--accent-on);background:var(--sel-bg)} /* its own class: the page clears .sel on every .res when it fills the Presence tab */
+.lp-row{display:flex;gap:8px;min-width:0}.lp-row>*{min-width:0}.lp-row .btn{flex:none;height:34px}.lp .num{width:74px;flex:none;text-align:center}
+.lp-res{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px}.lp-res .res{margin:0;cursor:pointer;flex:none}
+.lp-res .mhint{color:var(--muted);font-size:12px;padding:4px 2px}
+.lp-lines{position:relative;flex:1;min-height:60px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:5px}
+.lpl{display:flex;gap:10px;padding:3px 8px;border-radius:7px;color:var(--muted);font-size:12.5px;line-height:1.35}.lpl i{font-style:normal;font-variant-numeric:tabular-nums;width:34px;flex:none;opacity:.7}.lpl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lpl.cur{background:var(--sel-bg);color:var(--text)}
+.lp-lines .mhint{color:var(--muted);font-size:12px;padding:6px 8px}
+.adv-msg.err{color:var(--danger-hi,#E5646E)}
+.adv-foot .btn[hidden]{display:none}
+#advp-loop{flex-direction:column;gap:12px}
+.lp-top{flex:none}
+@media (max-height:600px){.ed-ctl .mrow{padding:3px 0}.ed .mrow .seg button{padding:3px 6px}.ed .url{height:30px;margin-top:4px}}
+@media (max-height:660px){.ed-ctl .mrow{padding:5px 0}.adv-head{padding:10px 16px 8px}.dm{padding:12px;gap:10px}.dm-card{padding:10px 12px 12px}}
+
+/* intro + tour */
+.modal.intro{width:560px;max-width:calc(100vw - 24px);height:min(500px,calc(100vh - 24px));padding:0;display:flex;flex-direction:column;overflow:hidden}
+.in-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 0 22px}
+.in-dots{display:flex;gap:6px;align-items:center}
+.in-dots i{width:7px;height:7px;border-radius:4px;background:var(--tg-off);transition:background .2s,width .2s}
+.in-dots i.done{background:var(--accent-on);opacity:.55}.in-dots i.on{background:var(--accent);width:20px}
+.in-skip{color:var(--muted);font-size:12.5px;padding:6px 11px;border-radius:8px;white-space:nowrap}
+.in-skip:hover{background:var(--neutral);color:var(--text)}
+.in-body{flex:1;min-height:0;overflow-y:auto;padding:14px 22px 8px;display:flex;flex-direction:column;gap:12px}
+.in-body h2{font-size:19px;margin:0;line-height:1.25}
+.in-sub{color:var(--muted);font-size:12.5px;margin-top:-8px}
+.in-foot{flex:none;display:flex;align-items:center;gap:8px;padding:12px 18px 16px}
+.in-foot .grow{flex:1}
+.in-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;align-content:center;padding-bottom:28px}
+.in-card{position:relative;text-align:left;padding:16px;border-radius:14px;border:1.5px solid var(--border);background:var(--input);display:flex;flex-direction:column;gap:8px;min-height:158px;transition:border-color .15s,background .15s}
+.in-card:hover{border-color:var(--border-hi)}
+.in-card.on{border-color:var(--accent-on);background:var(--sel-bg)}
+.in-card .ic{width:40px;height:40px;border-radius:12px;background:var(--lead-on-bg);color:var(--lead-on-fg);display:grid;place-items:center}
+.in-card .ic svg{width:20px;height:20px}
+.in-card b{font-size:15px;margin-top:4px}
+.in-card small{color:var(--muted);font-size:12.5px;line-height:1.45}
+.in-card .tick{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border-hi);display:grid;place-items:center;color:transparent;transition:all .15s}
+.in-card .tick svg{width:12px;height:12px;stroke-width:3}
+.in-card.on .tick{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.in-need{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--soft)}
+.in-need .lead{width:28px;height:28px}.in-need .lead svg{width:15px;height:15px}
+.in-item{border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--input)}
+.in-hd{display:flex;align-items:center;gap:10px}
+.in-hd .lead{width:28px;height:28px;background:var(--lead-on-bg);color:var(--lead-on-fg)}.in-hd .lead svg{width:15px;height:15px}
+.in-hd b{flex:1;font-size:13.5px;min-width:0}
+.in-tag{font-size:11px;color:var(--muted);padding:2px 9px;border-radius:999px;background:var(--neutral);white-space:nowrap}
+.in-tag.ok{background:var(--lead-on-bg);color:var(--lead-on-fg)}
+.in-item p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+.in-item p a,.in-link{color:var(--accent-on);cursor:pointer;text-decoration:none}.in-item p a:hover,.in-link:hover{text-decoration:underline}
+.in-item .field input{height:34px;font-size:12.5px;padding-left:12px}
+.in-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.in-fields.one{grid-template-columns:1fr}
+.in-sw{cursor:pointer}
+.in-set{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--input)}
+.in-set .lead{background:var(--lead-on-bg);color:var(--lead-on-fg);width:30px;height:30px}
+.in-set .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.in-set .tx b{font-size:13.5px}.in-set .tx small{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.in-err{color:var(--err);font-size:12px;min-height:0}
+.in-end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.in-end .ic{width:54px;height:54px;border-radius:16px;background:var(--lead-on-bg);color:var(--lead-on-fg);display:grid;place-items:center}.in-end .ic svg{width:26px;height:26px}
+.in-end p{margin:0;color:var(--muted)}
+@media (max-height:620px){.in-body{padding-top:10px;gap:10px}.in-card{min-height:130px;padding:13px}.in-item{padding:10px 12px;gap:6px}}
+.tour{position:fixed;inset:0;z-index:60}
+.touring .winbtn{position:relative;z-index:61}
+.tour-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 100vmax rgba(8,4,10,.64);outline:2px solid var(--accent-on);pointer-events:none;transition:left .22s ease,top .22s ease,width .22s ease,height .22s ease}
+.tour-hole.snap,.tour-tip.snap{transition:none!important}
+.tour-tip{position:fixed;left:0;top:0;z-index:2;width:min(300px,calc(100vw - 20px));padding:13px 14px 11px;border-radius:13px;background:var(--frame);border:1px solid var(--border-hi);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:11px;font-size:13px;line-height:1.45;transition:transform .22s ease}
+.tt-foot{display:flex;align-items:center;gap:6px}.tt-n{flex:1;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+
+/* help + settings, maximized: all sections open as cards in columns */
+.helplist{flex:none}
+@media (min-width:1200px) and (min-height:700px){
+#page-settings .col,#page-help .col{max-width:none}
+#page-settings .sglist,#page-help .helplist{display:block;columns:430px 4;column-gap:18px;padding-bottom:6px}
+#page-help #helpsearch{max-width:520px}
+.sg,#page-help .acc{break-inside:avoid;margin-bottom:18px}
+.sg:hover,.sg[open],#page-help .acc[open]{border-color:var(--border)}
+.sg>summary,#page-help .acc>summary{cursor:default}
+.sg .chev,#page-help .acc .chev{display:none}
+.sg>summary{height:54px}
+.sgs:not(.warn){display:none}
+.sgb,.sg[data-sg=theme] .sgb{padding:0 18px 6px}
+#page-help .acc summary{padding:14px 16px}
+#page-help .acc .body{padding:0 16px 8px 42px}
+}
+
+/* the "?" in a Music row no longer pokes 4px out of its box; the glyph keeps its place */
+.mrl .q{margin-right:0}.mrl .q svg{transform:translateX(4px)}
 </style>
 </head>
 <body>
@@ -578,7 +877,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 <div class="app">
   <div class="titlebar pywebview-drag-region">
     <svg class="logo" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="15" fill="var(--accent)" stroke="none"/><rect x="11" y="16" width="42" height="32" rx="7" fill="none" stroke="var(--on-accent)" stroke-width="7"/><circle cx="32" cy="32" r="7" fill="var(--on-accent)" stroke="none"/><circle cx="50" cy="14" r="9" fill="var(--ok)" stroke="var(--on-accent)" stroke-width="4.5"/></svg><div class="name">ANY-PRESENCE</div>
+    <button class="devbtn" id="introbtn" type="button" title="Open the intro again">Intro</button>
+    <button class="devbtn" id="devbtn" type="button" title="Experimental developer settings">Dev</button>
     <button class="winbtn" id="min" aria-label="Minimize"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
+    <button class="winbtn" id="max" aria-label="Maximize"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg></button>
     <button class="winbtn close" id="close" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
   </div>
 
@@ -596,6 +898,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     <main>
       <section class="page on" id="page-presence">
         <div class="col">
+          <div class="blk bpg">
           <div class="sec"><h2>Program</h2></div>
           <div class="prog" id="prog">
             <div class="pi" id="pi"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="9" rx="1.5"/><path d="M6 14h4"/></svg></div>
@@ -607,6 +910,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
               <button class="btn sm on" id="useprog">Use as presence</button>
             </div>
           </div>
+          </div>
+          <div class="blk bfind">
           <div class="sec" style="margin-top:10px"><h2>Find your game</h2></div>
           <div class="row" style="margin-top:4px">
             <label class="field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
@@ -615,13 +920,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
             <button class="btn" id="go">Search</button>
           </div>
           <div class="results" id="results"></div>
+          </div>
         </div>
 
         <div class="col">
+          <div class="blk bon">
           <div class="sec"><h2>On Discord</h2>
-            <button class="pill" id="clear" type="button" title="Clear everything: the preview, the search and the program"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg><span>Clear</span></button></div>
+            <span class="secr"><button class="pill" id="advbtn" type="button" title="Customize how this presence looks on Discord"><svg viewBox="0 0 16 16"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.6"/><circle cx="5.5" cy="11.5" r="1.6"/></svg><span>Advanced options</span></button>
+            <button class="pill" id="clear" type="button" title="Clear everything: the preview, the search and the program"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg><span>Clear</span></button></span></div>
           <div class="card" id="card" style="margin-top:4px">
-            <div class="card-top"><span class="label">PLAYING A GAME</span><span class="chip" id="chip"></span></div>
+            <div class="card-top"><span class="label" id="cardlabel">PLAYING A GAME</span><span class="chip" id="chip"></span></div>
             <div class="card-body">
               <div class="cover" id="cover">
                 <button class="crop" id="crop" aria-label="Crop icon"><svg viewBox="0 0 16 16"><path d="M4.5 1.5v10a1 1 0 001 1h9M1.5 4.5h10a1 1 0 011 1v9"/></svg></button>
@@ -633,12 +941,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
               </div>
             </div>
           </div>
+          </div>
+          <div class="blk blook">
           <div class="dl">
             <div class="dr"><span class="lb">Icon</span>
               <label class="field plain iconurl"><input id="iconurl" placeholder="Image link, or drop an image" spellcheck="false" autocomplete="off">
                 <button class="icon-btn pick" id="pickimg" type="button" aria-label="Choose an image" title="Choose an image"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="7" r="1.2"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/></svg></button>
                 <input type="file" id="imgfile" accept="image/*" hidden></label></div>
             <button class="dr" id="keepicon" type="button" title="Show the program's own icon instead of the store's"><svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="9" rx="1.5"/><path d="M6 14h4M8 11.5V14"/></svg><span class="grow">Keep the program's icon</span><i class="tg"></i></button>
+            <div class="dr2">
+              <button class="dr" id="followtitle" type="button" disabled title="Pick a program first: Running or Browse"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.2h12"/></svg><span class="grow">Window title</span><i class="tg"></i></button>
+              <button class="dr" id="mediainfo" type="button" disabled title="Pick a program first: Running or Browse"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M7 6.2l3 1.8-3 1.8z"/></svg><span class="grow">Media info</span><i class="tg"></i></button>
+            </div>
             <button class="dr" id="discordgame" type="button" disabled title="Discord doesn't list this game"><svg viewBox="0 0 16 16"><path d="M8 1.5l5 2v4c0 3-2 5.5-5 7-3-1.5-5-4-5-7v-4z"/><path d="M5.8 8l1.6 1.6L10.4 6.6"/></svg><span class="grow dgt"><span>Show as Discord's own game</span><small id="dgname"></small></span><i class="tg"></i></button>
             <div class="dr"><span class="lb">Links</span><div class="cbtns" id="cbtns"></div>
               <button class="pill" id="btnsbtn" type="button" style="margin-left:auto"><svg viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M7 4.5l.9-.9a2.4 2.4 0 013.4 3.4l-.9.9M9 11.5l-.9.9A2.4 2.4 0 014.7 9l.9-.9"/></svg><span>Add link</span></button></div>
@@ -648,12 +962,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
             <button class="pill" id="addgame" type="button"><svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg><span>Add to My Games</span></button>
             <button class="pill" id="saveapp" type="button"><svg viewBox="0 0 16 16"><path d="M4 2.5h8a.5.5 0 01.5.5v10.5L8 10.5l-4.5 3V3a.5.5 0 01.5-.5z"/></svg><span>Save to My apps</span></button>
           </div>
+          </div>
+          <div class="blk bact">
           <div class="actions">
             <button class="btn" id="start">Start</button>
             <button class="btn ghost" id="update">Update</button>
             <button class="btn danger" id="stop">Stop</button>
           </div>
           <div class="status" id="status"></div>
+          </div>
         </div>
       </section>
 
@@ -691,10 +1008,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
           </div>
           <div class="col mside">
             <div class="seg" id="msites"></div>
-            <div class="mpanel" id="mset"></div>
+            <div class="mpanel" id="mset"><div id="mrows"></div><div class="mtoggles" id="mtoggles"></div></div>
           </div>
         </div>
-        <div class="mtoggles" id="mtoggles"></div>
       </section>
 
       <section class="page" id="page-apps">
@@ -717,6 +1033,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
           </div>
         </div>
         <div class="reclist" id="recent"></div>
+        <div class="gdetail" id="gdetail"></div>
       </section>
 
       <section class="page help" id="page-help">
@@ -724,6 +1041,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
           <button class="backbtn" id="helpback" type="button" hidden><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg><span id="helpbacktxt">Back to Settings</span></button>
           <label class="field" id="helpsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
             <input id="hq" placeholder="Search help" autocomplete="off" spellcheck="false"></label>
+          <div class="helplist">
           <details class="acc" id="h-start" open><summary><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg>Get started<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><ol><li>Search a game or pick a running program.</li><li>Press Start.</li></ol><p>“Clear” empties the preview. “Use as presence” brings the program back.</p><p>Optional: to use your own Discord application, add its ID in Settings, under System. Create one at <a data-url="https://discord.com/developers/applications">discord.com/developers/applications</a>.</p></div></details>
           <details class="acc" id="h-icons"><summary><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3"/><path d="M3 12l3.5-3.5L9 11l2-2 2 2"/></svg>Icons<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Search results bring their own cover. To use another one, paste a link, drop or paste an image, or use the image button next to the link box. The crop button on the cover zooms, moves and rotates it. With a program chosen, “Keep the program's icon” keeps the program's own icon when you pick a game from a store, so only the title, banner and links come from it. Turn it on for every game in Settings, under Search.</p><p>An ImgBB API key (free at <a data-url="https://api.imgbb.com/">api.imgbb.com</a>) in Settings hosts your own images and program icons so Discord can show them. <a data-go="images">Open it in Settings</a></p></div></details>
           <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M5 11a2.5 2.5 0 010-3.5L6.5 6M11 5a2.5 2.5 0 010 3.5L9.5 10"/></svg>Buttons<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>“Add link”, under the preview, adds up to two buttons to your presence. Picking a Steam, GOG or VNDB result fills one in. Other people see them, you don't.</p></div></details>
@@ -736,6 +1054,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
           <details class="acc" id="h-bg"><summary><svg viewBox="0 0 16 16"><path d="M2.5 8h11M8 2.5v11"/></svg>Background<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>Set “When the window closes” to Tray to keep ANY-PRESENCE running. Open it again from the tray icon.</p></div></details>
           <details class="acc" id="h-problems"><summary><svg viewBox="0 0 16 16"><path d="M8 2l6.5 11.5h-13zM8 6.5v3"/></svg>Problems<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>No presence in Discord: Discord must be open and Activity Status on in Discord's settings.</p><p>Slow searches or uploads: try Connection → IPv4 in Settings.</p></div></details>
           <details class="acc"><summary><svg viewBox="0 0 16 16"><path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z"/></svg>Terms &amp; Privacy<svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></summary><div class="body"><p>What the app contacts, what stays on your PC, and the terms of use. <a data-url="https://ih3l.github.io/ANY-PRESENCE-releases/terms.html">Read the Terms &amp; Privacy</a></p></div></details>
+          </div>
           <p id="helpnone" hidden>No results.</p>
         </div>
       </section>
@@ -783,6 +1102,22 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
       </section>
     </main>
     <canvas id="orbs" aria-hidden="true"></canvas>
+  </div>
+</div>
+
+<!-- intro -->
+<div class="overlay" id="intro"><div class="modal intro" role="dialog" aria-modal="true" aria-labelledby="introh">
+  <div class="in-top"><div class="in-dots" id="indots"></div><button class="in-skip" id="inskip" type="button">Skip</button></div>
+  <div class="in-body" id="inbody"></div>
+  <div class="in-foot"><button class="btn ghost" id="inback" type="button">Back</button><span class="grow"></span><button class="btn ghost" id="indone" type="button" hidden>Done</button><button class="btn" id="innext" type="button">Next</button></div>
+</div></div>
+
+<!-- tour -->
+<div class="tour" id="tour" hidden>
+  <div class="tour-hole snap" id="tourhole"></div>
+  <div class="tour-tip snap" id="tourtip" role="dialog" aria-live="polite">
+    <div id="tourtext"></div>
+    <div class="tt-foot"><span class="tt-n" id="tourn"></span><button class="btn sm ghost" id="tourskip" type="button">Skip</button><button class="btn sm ghost" id="tourback" type="button">Back</button><button class="btn sm" id="tournext" type="button">Next</button></div>
   </div>
 </div>
 
@@ -884,12 +1219,67 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     <button class="btn ghost" id="uplater">Later</button><button class="btn" id="upnow">Update now</button></div>
 </div></div>
 
+<!-- developer -->
+<!-- advanced options -->
+<div class="overlay" id="advmodal"><div class="modal adv">
+  <div class="adv-head">
+    <div class="seg" id="advtabs"><button type="button" data-t="layout" class="on">Customize</button><button type="button" data-t="loop">Lyrics loop</button></div>
+    <span class="adv-ctx" id="advctx"></span>
+    <button class="icon-btn" id="advx" aria-label="Close" title="Close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  </div>
+  <div class="adv-pane on" id="advp-layout"><div class="ed" id="ed1"></div></div>
+  <div class="adv-pane" id="advp-loop">
+    <div class="lp-top"><div class="seg" id="lpviews"><button type="button" data-v="lyrics" class="on">Lyrics</button><button type="button" data-v="look">Look</button></div></div>
+    <div class="lp" id="lp">
+      <div class="lp-col">
+        <div class="seg" id="lpsrc"><button type="button" data-v="song">Song</button><button type="button" data-v="own">My lines</button></div>
+        <div class="lp-fill" id="lpsong">
+          <div class="lp-row"><input id="lpq" placeholder="Search a song" spellcheck="false" autocomplete="off"><button class="btn sm" id="lpgo" type="button">Search</button><button class="btn sm ghost" id="lpclr" type="button">Clear</button></div>
+          <div class="lp-res" id="lpres"></div>
+        </div>
+        <div class="lp-fill" id="lpownbox" hidden>
+          <div class="lp-own" id="lpownl"></div>
+          <div class="lp-row"><button class="btn sm ghost" id="lpownadd" type="button">Add line</button></div>
+        </div>
+      </div>
+      <div class="lp-col">
+        <div class="lp-row"><input id="lpt" placeholder="Song" spellcheck="false" autocomplete="off"><input id="lpa" placeholder="Artist" spellcheck="false" autocomplete="off"></div>
+        <div class="lp-row" style="align-items:center"><div class="seg" id="lpmode" style="flex:1;min-width:0"><button type="button" data-v="song">Song's timing</button><button type="button" data-v="fixed">Every</button></div><input class="num" id="lpevery" type="number" min="2" max="120" step="1" title="Seconds per line"></div>
+        <input id="lpcover" placeholder="Cover URL (https)" spellcheck="false" autocomplete="off">
+        <div class="lp-lines" id="lplines"></div>
+      </div>
+    </div>
+    <div class="ed" id="ed2" hidden></div>
+  </div>
+  <div class="adv-foot" id="advfoot" hidden><span class="adv-msg" id="advmsg"></span><button class="btn sm" id="advupd" type="button">Update presence</button><button class="btn sm" id="lpstart" type="button">Start loop</button></div>
+</div></div>
+
+<div class="overlay" id="devmodal"><div class="modal dev-modal">
+  <div class="dev-head">
+    <h2>Developer <small>(experimental)</small></h2>
+    <div class="dev-search"><input id="devq" type="search" placeholder="Filter settings" autocomplete="off" spellcheck="false"></div>
+    <div class="dseg" id="devmode" role="group" aria-label="Show"><button type="button" data-m="all" class="on">All</button><button type="button" data-m="changed">Changed</button></div>
+    <button class="tg" id="devon" type="button" role="switch" aria-checked="false" aria-label="Enable experimental tweaks"></button>
+    <button class="icon-btn" id="devx" aria-label="Close" title="Close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  </div>
+  <div class="dev-tabs" id="devtabs" role="tablist"></div>
+  <div class="dev-body" id="devbody"></div>
+  <div class="dev-foot">
+    <span class="dev-count" id="devcount"></span>
+    <span class="sp"></span>
+    <button class="btn ghost sm" id="devresettab" type="button">Reset tab</button>
+    <button class="btn ghost sm" id="devreset" type="button">Reset all</button>
+    <button class="btn" id="devdone" type="button">Done</button>
+  </div>
+</div></div>
+
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const api = () => window.pywebview.api;
 
-const S = {cleared:false, discordOn:false, dmatch:null, dkey:"", dstash:null, buttons:[], btnAuto:false, selected:null, iconEdit:null, keepIcon:null, program:null, running:false, startedAt:null, cfg:{}};
+const S = {cleared:false, discordOn:false, dmatch:null, dkey:"", dstash:null, buttons:[], btnAuto:false, selected:null, iconEdit:null, keepIcon:null, follow:false, media:false, mediaThumb:null, mediaSig:"", mediaWho:null, xstash:null, program:null, running:false, startedAt:null, cfg:{}};
+let programSelectionSeq=0; // latest program/action choice wins over delayed icon lookups and backend events
 
 /* ---------- the small label on the preview card ---------- */
 const CHIP_COLOR={steam:"#6aa7e0",gog:"#c9a5f0",vndb:"#8fd6b0",dlsite:"#f0b58c",wikipedia:"#c5cdd6",lutris:"#f0a35c",archive:"#e8d08a",appstore:"#9fa8ff",
@@ -949,7 +1339,7 @@ function coverUrl(){ if(S.discordOn&&S.dmatch&&S.dmatch.icon) return S.dmatch.ic
 function payload(){
   const src=iconSource();
   return {title:$("#title").value.trim() || (S.selected&&S.selected.title) || (S.cleared?"":programTitle()),
-          icon:coverUrl() || null, extra:$("#extra").value.trim() || null,
+          icon:coverUrl() || null, extra:(S.follow||S.media) ? null : ($("#extra").value.trim() || null), follow:!!S.follow, media:!!S.media, layout:layoutPayload(),
           exe:(S.program && S.program.exe) || null, banner:(S.selected && S.selected.banner) || null, ref:(S.selected && S.selected.ref) || null, proc:pid(S.program),
           launch:(!(S.program && S.program.exe) && S.selected && S.selected.launch) || null,
           discord:(S.discordOn&&S.dmatch&&S.dmatch.id)||null,
@@ -970,7 +1360,7 @@ const kept={}; // the icon sent with the last save, since a hosted icon no longe
 function differs(e,kind,name){ // has the card changed since this entry was saved?
   const p=payload(), same=(x,y)=>(x||"")===(y||"");
   const icon=p.icon===e.icon||same(p.icon,kept[kind+name])||(!p.icon&&!e.icon);
-  return !(same(p.title,e.title)&&same(p.extra,e.extra)&&same(p.discord,e.discord)&&JSON.stringify(p.buttons)===JSON.stringify(e.buttons||[])&&icon);
+  return !(same(p.title,e.title)&&same(p.extra,e.extra)&&!!p.follow===!!e.follow&&!!p.media===!!e.media&&layEq(p.layout,e.layout)&&same(p.discord,e.discord)&&JSON.stringify(p.buttons)===JSON.stringify(e.buttons||[])&&icon);
 }
 function updateKeep(){
   const name=(pid(S.program)||"").toLowerCase(), has=!!name, titled=!!payload().title;
@@ -985,6 +1375,10 @@ function updateKeep(){
   a.title=why||(aUp?"Save your changes to this app in My apps":app?"Already in My apps":"Save it in My apps, to start by itself when the program opens");
   const k=$("#keepicon"); k.disabled=!(S.program&&S.program.exe); k.classList.toggle("on",keeping());
   k.title=k.disabled?"Only for a program with a file: pick one with Running or Browse":"Show the program's own icon instead of the store's";
+  const f=$("#followtitle"), m=$("#mediainfo"); f.disabled=m.disabled=!S.program;
+  f.classList.toggle("on",!!S.follow&&!!S.program); m.classList.toggle("on",!!S.media&&!!S.program);
+  f.title=!S.program?"Pick a program first: Running or Browse":S.follow?"The status line shows the window title as it changes. Turn off to type your own":"Show the program's window title as the status line, and keep it up to date";
+  m.title=!S.program?"Pick a program first: Running or Browse":S.media?"Shows what the program is playing: its title, the thumbnail as the icon, and the position as the time. Turn off to go back":"Show what the program is playing (a video, a song): its title as the status line, its thumbnail as the icon and its position as the time. Needs an ImgBB key for the thumbnail";
   syncEnabled();
 }
 function syncEnabled(){ // every button is always there; it only works when it can
@@ -994,8 +1388,9 @@ function syncEnabled(){ // every button is always there; it only works when it c
   $("#useprog").title=has?"Fill the preview with this program again":"Pick a program first";
   $("#clearprog").title=has?"Take the program off":"No program to remove";
   const st=$("#start"); st.disabled=S.running||!titled; st.title=S.running?"Already on Discord. Press Update, or Stop first":!titled?"Pick a game or a program first":"";
-  $("#update").disabled=$("#stop").disabled=!S.running;
-  $("#update").title=S.running?"":"Start the presence first"; $("#stop").title=S.running?"":"Nothing is running";
+  if(!S.running) S.loopOn=false;
+  $("#update").disabled=!S.running||!!S.loopOn; $("#stop").disabled=!S.running;
+  $("#update").title=S.loopOn?"The lyrics loop is running. Change it in Advanced options":S.running?"":"Start the presence first"; $("#stop").title=S.running?"":"Nothing is running";
   $("#go").disabled=!$("#q").value.trim();
   updateDiscord();
 }
@@ -1033,13 +1428,39 @@ function toggleDiscord(){
   else { S.discordOn=false; const t=S.dstash; S.dstash=null; if(t){ $("#title").value=t.title; $("#iconurl").value=t.icon } }
   S.dkey=""; renderCard(); flash();
 }
+/* the status line can follow the program: its window title and/or what it plays. Read only, filled in while it changes */
+function setLive(f,m){
+  S.follow=!!f; S.media=!!m;
+  if(!S.media){ S.mediaThumb=null; S.mediaSig=""; S.mediaWho=null }
+  const x=$("#extra"), on=S.follow||S.media;
+  if(on&&S.xstash===null){ S.xstash=x.value; x.value="" }
+  if(!on&&S.xstash!==null){ x.value=S.xstash; S.xstash=null }
+  x.readOnly=on; x.placeholder=S.media&&S.follow?"Media or window title":S.media?"Media title":S.follow?"Window title":"Status line";
+  watchLive();
+}
+let liveTimer=0, liveSeq=0;
+function watchLive(){
+  clearTimeout(liveTimer); liveTimer=0; const my=++liveSeq;
+  if(!(S.follow||S.media)||!S.program||document.hidden||!windowAppVisible) return;
+  Promise.resolve(api().live_status(pid(S.program),!!S.follow,!!S.media,S.mediaSig)).then(r=>{
+    if(my!==liveSeq||!r||!(S.follow||S.media)) return;
+    const x=$("#extra"); let redraw=false;
+    if(r.text&&x.value!==r.text){ x.value=r.text; redraw=true }
+    if(S.media&&r.sig!==S.mediaSig){ S.mediaSig=r.sig; S.mediaThumb=r.thumb||null; S.mediaWho=r.sig?{who:r.who,music:r.music}:null; redraw=true }
+    if(redraw) renderCard();
+  }).catch(()=>{}).then(()=>{ if(my===liveSeq&&(S.follow||S.media)) liveTimer=setTimeout(watchLive,3000) });
+}
+document.addEventListener("visibilitychange",()=>setTimeout(watchLive,0)); window.addEventListener("focus",()=>setTimeout(watchLive,0)); // after the handlers that set windowAppVisible
+$("#followtitle").onclick=()=>{ if(!S.program) return; setLive(!S.follow,S.media); renderCard(); flash() };
+$("#mediainfo").onclick=()=>{ if(!S.program) return; setLive(S.follow,!S.media); renderCard(); flash() };
 function renderCard(){
   updateKeep(); checkDiscord();
   const kind = sourceKind(), key = kind.toLowerCase().split(" (")[0];
   setChip($("#chip"), kind || "Nothing selected", kind || "none");
 
+  const mw=S.media&&S.mediaWho; $("#cardlabel").textContent=mw?(mw.music?"LISTENING":"WATCHING")+(mw.who?" "+mw.who:""):"PLAYING A GAME";
   const cover=$("#cover"); cover.querySelectorAll("img,.letter").forEach(n=>n.remove());
-  const url=coverUrl(), crop=$("#crop");
+  const url=(S.media&&S.mediaThumb)||coverUrl(), crop=$("#crop");
   if (url){
     const img=el("img"); img.referrerPolicy="no-referrer"; img.src=url; img.draggable=false;
     img.onerror=()=>{ // the full icon failed: try the list picture before giving up
@@ -1055,7 +1476,7 @@ function renderCard(){
   const bt=payload().buttons;
   $("#cbtns").innerHTML=bt.map(b=>`<span>${esc(b.label)}</span>`).join("");
   $("#btnsbtn span").textContent=bt.length?"Edit":"Add link";
-  renderElapsed();
+  renderElapsed(); cardBanner();
 }
 function letter(){return el("span","letter",esc(($("#title").value.trim()||"?")[0].toUpperCase()))}
 function flash(){const c=$("#card");c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")}
@@ -1066,7 +1487,7 @@ function syncElapsedTimer(){
   else if(!live&&elapsedTimer){clearTimeout(elapsedTimer);elapsedTimer=0}
 }
 function renderElapsed(){
-  if(lastRun!==S.running){ lastRun=S.running; syncEnabled() }
+  if(lastRun!==S.running){ lastRun=S.running; syncEnabled(); advFoot() }
   const e=$("#elapsed");
   if(!S.cfg.show_timer){e.textContent="";syncElapsedTimer();return}
   const s = S.running && S.startedAt ? Math.max(0, Math.floor(Date.now()/1000 - S.startedAt)) : 0;
@@ -1107,27 +1528,53 @@ function resultRow(res){
 }
 const BTN_LABEL={Steam:"Get on Steam",GOG:"Get on GOG",VNDB:"View on VNDB",DLsite:"View on DLsite","DLsite (adult)":"View on DLsite","App Store":"Get on the App Store"};
 function select(res){
+  ++programSelectionSeq;
   resetDiscord(); S.cleared=false; S.selected=res; S.iconEdit=null;
   if(!S.buttons.some(b=>b.label||b.url) || S.btnAuto){ // the result's own link is offered as a button, unless the person set theirs
     S.buttons=res.url?[{label:BTN_LABEL[res.source]||"View page",url:res.url}]:[]; S.btnAuto=true;
   }
-  $("#title").value=res.title; $("#iconurl").value=keeping()?"":(res.icon||""); $("#extra").value="";
+  $("#title").value=res.title; $("#iconurl").value=keeping()?"":(res.icon||""); if(!(S.follow||S.media)) $("#extra").value="";
   renderCard(); flash();
 }
 function clearSelection(){ // empties everything: the card, the search and its results, and the program
-  resetDiscord(); S.cleared=true; S.selected=null; S.iconEdit=null; S.buttons=[]; S.btnAuto=false;
+  ++programSelectionSeq;
+  setLive(0,0); setLayout(null); resetDiscord(); S.cleared=true; S.selected=null; S.iconEdit=null; S.buttons=[]; S.btnAuto=false;
   $("#title").value=""; $("#iconurl").value=""; $("#extra").value="";
   searchSeq++; $("#q").value=""; $("#qclear").hidden=true; $("#results").innerHTML=EMPTY; status("");
-  S.program=null; api().set_program(null); S.keepIcon=null;
+  S.program=null; S.keepIcon=null;
   renderProgram(); renderCard();
 }
 
 /* ---------- program ---------- */
 async function setProgram(p, autoSearch=false){
-  S.keepIcon=null; S.cleared=false;
-  p.clean = await api().set_program(pid(p));
-  p.icon = p.exe ? (iconCache[p.exe] ?? (iconCache[p.exe] = await api().program_icon(p.exe))) : null;
-  S.program=p; renderProgram();
+  const seq=++programSelectionSeq, nextId=pid(p);
+  S.keepIcon=null; S.cleared=false; setLive(0,0); setLayout(null);
+
+  // Finish asynchronous work before committing the choice. A slower, older
+  // selection must never replace a program chosen afterwards.
+  let icon=null;
+  if(p.exe){
+    if(Object.prototype.hasOwnProperty.call(iconCache,p.exe)) icon=iconCache[p.exe];
+    else { icon=await api().program_icon(p.exe); iconCache[p.exe]=icon; }
+  }
+  if(seq!==programSelectionSeq) return;
+  const clean=await api().set_program(nextId);
+  if(seq!==programSelectionSeq) return;
+
+  // showActive() uses an activePresence selection to retain the live saved
+  // app's metadata in the preview. When the user switches to a different
+  // process, that metadata belongs to the old program and must be discarded.
+  const oldId=pid(S.program);
+  const replacingActivePresence=!!(S.selected && S.selected.activePresence
+    && String(oldId||"").toLowerCase()!==String(nextId||"").toLowerCase());
+  if(replacingActivePresence){
+    S.selected=null; S.iconEdit=null; S.buttons=[]; S.btnAuto=false;
+    resetDiscord();
+    $("#iconurl").value=""; $("#extra").value="";
+    $$(".res").forEach(r=>r.classList.remove("sel"));
+  }
+
+  p.clean=clean; p.icon=icon; S.program=p; renderProgram();
   if(keeping() && S.selected && $("#iconurl").value.trim()===(S.selected.icon||"")) $("#iconurl").value=""; // the setting is on: the program's icon wins here too
   if(!S.selected){ $("#title").value=programTitle(); $("#iconurl").value=""; $("#extra").value=""; flash() }
   const fill = !$("#q").value.trim();
@@ -1144,13 +1591,15 @@ function renderProgram(){
 }
 $("#pi").dataset.empty = $("#pi").innerHTML;
 function clearProgram(){
-  const old=programTitle(); S.program=null; api().set_program(null);
+  ++programSelectionSeq;
+  setLive(0,0); setLayout(null); const old=programTitle(); S.program=null;
   if(!S.selected && $("#title").value.trim()===old) $("#title").value="";
   renderProgram(); renderCard();
 }
 function useProgram(){
+  ++programSelectionSeq;
   resetDiscord(); S.cleared=false; S.selected=null; S.iconEdit=null; if(S.btnAuto){S.buttons=[];S.btnAuto=false}
-  $("#title").value=programTitle(); $("#iconurl").value=""; $("#extra").value="";
+  $("#title").value=programTitle(); $("#iconurl").value=""; if(!(S.follow||S.media)) $("#extra").value="";
   $$(".res").forEach(r=>r.classList.remove("sel"));
   renderCard(); flash();
 }
@@ -1287,15 +1736,31 @@ $("#imgfile").onchange=e=>{addImageFile(e.target.files[0]); e.target.value=""};
 
 /* the "On Discord" box follows a presence the app started by itself */
 async function showActive(d){
-  loadDiscord(d.discord,d.title,d.icon); S.cleared=false; S.selected={title:d.title,icon:d.icon||"",thumb:d.icon,source:"Saved app",banner:d.banner||null,ref:d.ref||null}; S.iconEdit=null;
+  const seq=++programSelectionSeq;
+  let program=null;
+  if(d.proc){
+    const exe=d.exe||(pbase(d.proc)!==d.proc?d.proc:null);
+    let icon=null;
+    if(exe){
+      if(Object.prototype.hasOwnProperty.call(iconCache,exe)) icon=iconCache[exe];
+      else { icon=await api().program_icon(exe); iconCache[exe]=icon; }
+    }
+    program={name:pbase(d.proc),exe,title:"",clean:d.title,icon};
+  }
+  if(seq!==programSelectionSeq) return;
+
+  // Update S.program before loadDiscord(): the Discord-game lookup key must
+  // use the program that is actually being shown, not the previous one.
+  S.program=program;
+  loadDiscord(d.discord,d.title,d.icon); S.cleared=false;
+  S.selected={title:d.title,icon:d.icon||"",thumb:d.icon,source:"Saved app",activePresence:true,proc:d.proc||null,banner:d.banner||null,ref:d.ref||null};
+  S.iconEdit=null;
   S.buttons=(d.buttons||[]).map(b=>({...b})); S.btnAuto=false;
   $$(".res").forEach(x=>x.classList.remove("sel"));
-  $("#title").value=d.title||""; $("#iconurl").value=d.icon||""; $("#extra").value=d.extra||"";
-  if(d.proc){
-    const icon=d.exe?(iconCache[d.exe]??(iconCache[d.exe]=await api().program_icon(d.exe))):null;
-    S.program={name:pbase(d.proc),exe:d.exe||(pbase(d.proc)!==d.proc?d.proc:null),title:"",clean:d.title,icon}; renderProgram();
-  }
-  renderCard(); renderElapsed(); flash();
+  setLive(0,0); $("#title").value=d.title||""; $("#iconurl").value=d.icon||""; $("#extra").value=d.extra||"";
+  if(program) setLive(d.follow,d.media);
+  setLayout(d.layout); S.loopOn=!!d.loop; syncEnabled(); advRefresh();
+  renderProgram(); renderCard(); renderElapsed(); flash();
 }
 
 /* ---------- buttons ---------- */
@@ -1373,7 +1838,7 @@ function syncRunningPoll(immediate=false){
   const live=windowAppVisible&&!document.hidden&&$("#page-recent").classList.contains("on");
   if(!live){if(runningPollTimer){clearTimeout(runningPollTimer);runningPollTimer=0}return}
   if(immediate) pollRunning();
-  if(!runningPollTimer) runningPollTimer=setTimeout(async()=>{runningPollTimer=0;await pollRunning();syncRunningPoll()},3000);
+  if(!runningPollTimer) runningPollTimer=setTimeout(async()=>{runningPollTimer=0;await pollRunning();syncRunningPoll()},dv("running_poll_ms",3000));
 }
 document.addEventListener("visibilitychange",()=>{
   windowAppVisible=!document.hidden;
@@ -1514,6 +1979,8 @@ function renderRecent(){
   $("#gtools").hidden=!all.length; $("#gcount").textContent=all.length?`${all.length} ${all.length===1?"game":"games"}`:"";
   const list=q?all.filter(r=>r.title.toLowerCase().includes(q)):all;
   if(!list.length){box.innerHTML='<div class="empty"><svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg></div>';return}
+  if(WIDE.matches){ renderRecentWide(list); return }
+  $("#gdetail").innerHTML="";
   let rest=list;
   if(!q){ // the big card is always the game played last, whatever the sort is
     const r=all.reduce((a,b)=>(b.last||0)>(a.last||0)?b:a,all[0]);
@@ -1536,6 +2003,47 @@ function renderRecent(){
     box.append(grid);
   }
 }
+let gSel="";
+const gInfo={key:"",node:null,url:"",source:"",done:false};
+function paintGlink(){ const gl=$("#glink"); if(!gl) return; gl.hidden=!gInfo.url; gl.textContent="Open on "+gInfo.source; gl.onclick=()=>api().open_link(gInfo.url) }
+async function loadInlineInfo(r){
+  infoInline=true; infoCur=r; const seq=++infoSeq; stopVideo(); $("#infobody").innerHTML=""; gInfo.done=false; gInfo.url="";
+  const box=$("#ginfo"); if(box) box.innerHTML='<div class="info-pane one on"><div class="info-sk"></div></div>';
+  let d; try{ d=await api().game_info(r.key) }catch(e){} d=d||{error:"Couldn't load the info."};
+  if(seq!==infoSeq||!$("#ginfo")) return;
+  renderInfo(r,d);
+}
+function renderRecentWide(list){ // maximized: the list on the left, the selected game on the right
+  const box=$("#recent"), det=$("#gdetail"), rows=sortGames(list);
+  const sel=rows.find(x=>x.key===gSel)||rows[0]; gSel=sel.key;
+  const grid=el("div","rgrid list");
+  rows.forEach(r=>{
+    const t=el("div","rtile"+(r===sel?" sel":"")), ri=el("div","ri"); recentThumb(r,ri);
+    t.append(ri,el("div","rn",`<b>${esc(r.title)}</b><small>${[ago(r.last),playedText(r,true)].filter(Boolean).join(" · ")}</small>`));
+    t.onclick=()=>{ gSel=r.key; renderRecent() }; grid.append(t);
+  });
+  box.append(grid);
+  const keep=gInfo.node&&gInfo.key===sel.key&&gInfo.done?gInfo.node:null;
+  det.innerHTML="";
+  const hero=buildHero(sel,"Last played"), h3=hero.querySelector("h3");
+  h3.onclick=null; h3.onkeydown=null; h3.removeAttribute("title"); h3.removeAttribute("role"); h3.removeAttribute("tabindex");
+  det.append(hero);
+  const when=sel.added?new Date(sel.added*1000).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"";
+  const stats=el("div","gstats");
+  for(const [k,v] of [["Played",playedText(sel)],["Last played",ago(sel.last)],["Added",when]]) if(v) stats.append(el("div","gstat",`<small>${k}</small><b>${esc(v)}</b>`));
+  det.append(stats);
+  const acts=el("div","gacts"), link=el("button","btn ghost","Open page"), wrong=el("button","btn ghost","Wrong game?"), rm=el("button","btn ghost","Remove");
+  link.id="glink"; link.hidden=true;
+  const fix=el("div","fixrow gfix"); fix.id="gfixrow"; fix.hidden=true;
+  fix.innerHTML='<input id="gfixurl" placeholder="Paste the right game\'s store link (Steam, GOG, DLsite, VNDB or App Store)" spellcheck="false" autocomplete="off"><button class="btn sm" id="gfixgo" type="button">Use this page</button><div class="fixmsg" id="gfixmsg"></div>';
+  wrong.onclick=()=>{ infoInline=true; infoCur=sel; fixOpen($("#gfixrow").hidden) };
+  rm.onclick=async()=>{ S.cfg.recent=await api().remove_recent(sel.key); gSel=""; gInfo.node=null; gInfo.key=""; renderRecent() };
+  acts.append(link,wrong,rm); det.append(acts,fix);
+  $("#gfixgo").onclick=()=>{ infoInline=true; infoCur=sel; fixGo() };
+  $("#gfixurl").onkeydown=e=>{ if(e.key==="Enter"){ infoInline=true; infoCur=sel; fixGo() } };
+  if(keep){ infoInline=true; det.append(keep); paintGlink() }
+  else{ gInfo.key=sel.key; gInfo.node=el("div","ginfo"); gInfo.node.id="ginfo"; det.append(gInfo.node); loadInlineInfo(sel) }
+}
 $("#rq").oninput=renderRecent;
 
 /* ---------- game info ---------- */
@@ -1550,18 +2058,21 @@ function stopVideo(keepFs){
 function closeInfo(){ infoSeq++; stopVideo(); $("#infomodal").classList.remove("on") }
 $("#infox").onclick=closeInfo;
 $("#infomodal").onmousedown=e=>{ if(e.target.id==="infomodal") closeInfo() };
-let infoCur=null;
-function fixOpen(on){ $("#fixrow").hidden=!on; $("#fixmsg").textContent=""; if(on) $("#fixurl").focus() }
-$("#infofix").onclick=()=>fixOpen($("#fixrow").hidden);
+let infoCur=null, infoInline=false;
+const infoBox=()=>infoInline?$("#ginfo"):$("#infobody");
+const FX=()=>infoInline?{row:$("#gfixrow"),msg:$("#gfixmsg"),url:$("#gfixurl"),go:$("#gfixgo")}:{row:$("#fixrow"),msg:$("#fixmsg"),url:$("#fixurl"),go:$("#fixgo")};
+function fixOpen(on){ const f=FX(); if(!f.row) return; f.row.hidden=!on; f.msg.textContent=""; if(on) f.url.focus() }
+$("#infofix").onclick=()=>{ infoInline=false; fixOpen($("#fixrow").hidden) };
 async function fixGo(){
-  const url=$("#fixurl").value.trim(); if(!url||!infoCur||!infoCur.key) return;
-  const b=$("#fixgo"); b.disabled=true; $("#fixmsg").textContent="";
+  const f=FX(), url=f.url.value.trim(); if(!url||!infoCur||!infoCur.key) return;
+  const b=f.go; b.disabled=true; f.msg.textContent="";
   let d; try{ d=await api().set_game_ref(infoCur.key,url) }catch(e){} b.disabled=false;
-  if(!d||d.error){ $("#fixmsg").textContent=(d&&d.error)||"Couldn't load that page."; return }
-  $("#fixurl").value=""; fixOpen(false); infoSeq++; renderInfo(infoCur,d);
+  if(!d||d.error){ f.msg.textContent=(d&&d.error)||"Couldn't load that page."; return }
+  f.url.value=""; fixOpen(false); infoSeq++; renderInfo(infoCur,d);
 }
 $("#fixgo").onclick=fixGo; $("#fixurl").onkeydown=e=>{ if(e.key==="Enter") fixGo() };
 async function openInfo(r){
+  infoInline=false; if(gInfo.node){ gInfo.node.remove(); gInfo.node=null; gInfo.key="" }
   infoCur=r; $("#infofix").hidden=!r.key; fixOpen(false);
   const seq=++infoSeq; stopVideo();
   $("#infotitle").textContent=r.title; recentThumb(r,$("#infoic")); $("#infochip").hidden=true; $("#infolink").hidden=true;
@@ -1575,7 +2086,7 @@ async function openInfo(r){
 function infoState(text,retry){
   const box=el("div","info-state"); box.append(tx("p","",text));
   if(retry){ const b=el("button","btn sm ghost","Try again"); b.style.marginTop="12px"; b.onclick=retry; box.append(b) }
-  $("#infobody").innerHTML=""; $("#infobody").append(box);
+  const ib=infoBox(); if(!ib) return; ib.innerHTML=""; ib.append(box);
 }
 const canPlay=m=>!!(m.src||(m.hls&&document.createElement("video").canPlayType("application/vnd.apple.mpegurl")));
 function showMedia(i){
@@ -1698,11 +2209,15 @@ function infoTab(name){
   stopVideo(); if(name==="media") showMedia(infoIdx);
 }
 function renderInfo(r,d){
-  if(d.error){ infoState(d.error,()=>openInfo(r)); return }
+  if(d.error){ infoState(d.error,()=>infoInline?loadInlineInfo(r):openInfo(r)); return }
   if(d.none){ infoState("No store page found for this game."); if(r.key) fixOpen(true); return }
-  $("#infotitle").textContent=d.title||r.title;
-  const chip=$("#infochip"); chip.hidden=false; setChip(chip,d.source,d.source);
-  const link=$("#infolink"); link.hidden=!d.url; link.textContent="Open on "+d.source; link.onclick=()=>api().open_link(d.url);
+  const inl=infoInline;
+  if(inl){ gInfo.url=d.url||""; gInfo.source=d.source||""; gInfo.done=true; paintGlink() }
+  else{
+    $("#infotitle").textContent=d.title||r.title;
+    const chip=$("#infochip"); chip.hidden=false; setChip(chip,d.source,d.source);
+    const link=$("#infolink"); link.hidden=!d.url; link.textContent="Open on "+d.source; link.onclick=()=>api().open_link(d.url);
+  }
   infoMedia=(d.media||[]).filter(m=>m.thumb||m.url); infoIdx=0;
   // overview: the description, and what the store says about the game
   const text=el("div","info-col"), side=el("div","info-col");
@@ -1729,15 +2244,15 @@ function renderInfo(r,d){
   }
   if((d.tags||[]).length){ const row=el("div","tagrow"); d.tags.forEach(t=>row.append(tx("span","",t))); side.append(row) }
   const ov=el("div","info-pane on"+(side.children.length?"":" one")); ov.dataset.tab="overview"; ov.append(text); if(side.children.length) ov.append(side);
-  const body=$("#infobody"); body.innerHTML="";
-  if(infoMedia.length){
+  const body=infoBox(); if(!body) return; body.innerHTML="";
+  if(infoMedia.length&&!inl){
     const tabs=el("div","info-tabs"), seg=el("div","seg"); seg.id="infotabs";
     [["overview","Overview"],["media",`Trailers & pictures (${infoMedia.length})`]].forEach(([k,label])=>{ const b=el("button",k==="overview"?"on":"",esc(label)); b.dataset.tab=k; b.onclick=()=>infoTab(k); seg.append(b) });
     tabs.append(seg); body.append(tabs);
   }
   body.append(ov);
   if(infoMedia.length){
-    const md=el("div","info-pane md"); md.dataset.tab="media";
+    const md=el("div","info-pane md"+(inl?" on":"")); md.dataset.tab="media";
     const mv=el("div","mv"); mv.id="mv"; md.append(mv);
     const strip=el("div","strip"); strip.id="strip";
     infoMedia.forEach((m,i)=>{ const b=el("button",""); b.setAttribute("aria-label",m.type==="video"?"Trailer":"Picture "+(i+1));
@@ -1746,6 +2261,7 @@ function renderInfo(r,d){
       b.onclick=()=>showMedia(i); strip.append(b) });
     if(infoMedia.length>1) md.append(strip);
     body.append(md);
+    if(inl) showMedia(0);
   }
 }
 
@@ -1856,7 +2372,7 @@ window.onBackend=(ev,data)=>{
   else if(ev==="banner_options"){ if($("#bnmodal").classList.contains("on") && bnGame && data.key===bnGame.key){ data.options.forEach(addBanner); if(data.done) bnFinish() } }
   else if(ev==="pending_started"){S.running=true;S.startedAt=data.started_at;showActive(data);status(`Discord opened. ${data.title}: presence active`,"live")}
   else if(ev==="banner_ready"){setBanner(data.url,data.data)}
-  else if(ev==="window_visibility"){windowAppVisible=!!data;syncRunningPoll();syncMusicTimers();syncGlowActivity();syncElapsedTimer()}
+  else if(ev==="window_visibility"){windowAppVisible=!!data;syncRunningPoll();syncMusicTimers();syncGlowActivity();syncElapsedTimer();watchLive()}
   else if(ev==="running"){runKeys=new Set(data); if($("#page-recent").classList.contains("on")) renderRecent()}
   else if(ev==="detect_ignored"){S.cfg.detect_ignored=data; if($("#page-settings").classList.contains("on")) renderSettings()}
   else if(ev==="recent"){S.cfg.recent=data; updateKeep(); if($("#page-recent").classList.contains("on")) renderRecent()}
@@ -1870,7 +2386,7 @@ $("#start").onclick=start; $("#update").onclick=update; $("#stop").onclick=stop;
 async function saveApp(){
   if(!S.program){status("Pick a program first: Running or Browse.","err");return}
   const p=payload(); if(!p.title){status("Pick a result or a program first.","err");return}
-  const entry={proc:pid(S.program),exe:S.program.exe||"",title:p.title,icon:p.icon,extra:p.extra,buttons:p.buttons,banner:p.banner,ref:p.ref,discord:p.discord};
+  const entry={proc:pid(S.program),exe:S.program.exe||"",title:p.title,icon:p.icon,extra:p.extra,buttons:p.buttons,banner:p.banner,ref:p.ref,discord:p.discord,follow:p.follow,media:p.media,layout:p.layout};
   const base=iconSource(); if(!base.startsWith("data:") && S.iconEdit && S.iconEdit.src===base){entry.icon_src=base; entry.icon_crop=S.iconEdit.view}
   const r=await api().save_app(entry);
   if(r.error){status(r.error,"err");return}
@@ -1913,15 +2429,390 @@ async function editApp(a){
   S.iconEdit=a.icon_src&&a.icon_crop ? {src:a.icon_src,url:a.icon,view:a.icon_crop} : null;
   S.buttons=(a.buttons||[]).map(b=>({...b})); S.btnAuto=false;
   $$(".res").forEach(r=>r.classList.remove("sel"));
-  $("#title").value=a.title; $("#iconurl").value=src; $("#extra").value=a.extra||"";
+  setLive(0,0); $("#title").value=a.title; $("#iconurl").value=src; $("#extra").value=a.extra||"";
   showTab("presence");
   $("#q").value=a.title; $("#qclear").hidden=false; // the search shows the saved name, not the program's file name
   await setProgram({name:pbase(a.proc),exe:a.exe||(pbase(a.proc)!==a.proc?a.proc:null),title:""});
   S.keepIcon=a.exe ? !a.icon : null; // a saved app without a picture uses the program's icon
+  setLive(a.follow,a.media); setLayout(a.layout);
   $("#title").value=a.title; renderCard(); flash();
   status(`Loaded “${a.title}”.`);
 }
 $("#saveapp").onclick=saveApp; $("#addgame").onclick=addGame;
+
+/* ---------- advanced options: lay the presence out like it looks on Discord ---------- */
+S.layout=null; // {game, watch}: what was laid out for this presence (a layout only the Advanced options window changes)
+function clone(o){ return o==null?o:JSON.parse(JSON.stringify(o)) }
+function layOne(l){ return l?JSON.stringify(Object.keys(l).sort().map(x=>[x,l[x]])):"" }
+function layNorm(l){ return l&&(l.game||l.watch)?JSON.stringify([layOne(l.game),layOne(l.watch)]):"" }
+function layEq(a,b){ return layNorm(a)===layNorm(b) }
+function setLayout(l){ S.layout=l&&(l.game||l.watch)?{game:l.game||null,watch:l.watch||null}:null; syncAdvBtn() }
+function layoutPayload(){ return S.layout?{game:S.layout.game,watch:S.layout.watch}:null }
+function syncAdvBtn(){ const b=$("#advbtn"); if(b) b.classList.toggle("on",!!S.layout) }
+const TOKRE=/\{([a-z_]+(?:\|[a-z_]+)*)\}/g;
+const fillT=(t,c)=>String(t||"").replace(TOKRE,(m,n)=>{ for(const k of n.split("|")) if(c[k]) return String(c[k]); return "" }).split(/\s+/).filter(Boolean).join(" ");
+const clipT=t=>t.length>128?t.slice(0,127).trimEnd()+"…":t;
+const TOKDESC={name:"The title",status:"The status line",window:"The program's window title",program:"The program's name",lyric:"The line being sung (from the Lyrics loop, or the song's own)",next:"The line after it",media:"The title of what is playing",channel:"Who made it: the channel or the artist",song:"The song's title",artist:"The song's artist",site:"The site's name",notes:"♪♪♪, for when there is no lyric"};
+const TYPE_HEAD=(t,n)=>({playing:"Playing a game",listening:"Listening to"+(n?" "+n:""),watching:"Watching"+(n?" "+n:""),competing:"Competing in"+(n?" "+n:"")})[t]||"";
+const TYPE_VERB={playing:"Playing",listening:"Listening to",watching:"Watching",competing:"Competing in"};
+const ED_TYPES=[["playing","Playing"],["listening","Listening"],["watching","Watching"],["competing","Competing"]];
+const ED_SHOW=[["name","Name"],["details","Details"],["state","State"]];
+const ED_IMG={game:[["","Default"],["none","None"],["url","URL"]],watch:[["","Default"],["icon","Icon"],["none","None"],["url","URL"]],music:[["","Default"],["none","None"],["url","URL"]],loop:[["","Default"],["none","None"],["url","URL"]]};
+const ED_SMALL={game:[["","None"],["icon","Icon"],["url","URL"]],watch:[["","None"],["icon","Icon"],["cover","Thumbnail"],["url","URL"]],music:[["","None"],["cover","Cover"],["url","URL"]],loop:[["","None"],["cover","Cover"],["url","URL"]]};
+const imgMode=v=>/^https:\/\//.test(v||"")?"url":(v||"");
+function advImg(v,imgs,def){ v=(v||"").trim(); if(!v) return def; if(v==="none") return null; if(v==="icon"||v==="cover") return imgs[v]||def; return /^https:\/\//.test(v)?v:def }
+const ED_HTML=`
+<div class="ed-prev">
+  <div class="seg ed-kinds" hidden></div>
+  <div class="dm">
+    <div class="dm-member"><span class="dm-av"></span><div class="dm-who"><b>You</b><small class="dm-line"></small></div></div>
+    <div class="dm-card">
+      <div class="dm-head"></div>
+      <div class="dm-body">
+        <div class="dm-img"><img alt="" referrerpolicy="no-referrer" hidden><span class="letter"></span><i class="dm-small" hidden><img alt="" referrerpolicy="no-referrer"></i></div>
+        <div class="dm-txt">
+          <input class="inline dm-name" data-f="name" placeholder="Name" spellcheck="false" autocomplete="off">
+          <input class="inline dm-details" data-f="details" placeholder="Details" spellcheck="false" autocomplete="off">
+          <input class="inline dm-state" data-f="state" placeholder="State" spellcheck="false" autocomplete="off">
+          <button class="dm-time" type="button" title="Show or hide the time"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ed-tray"><div class="mrl"><span title="Click one to put it in the text you are editing. {a|b} shows b when a has nothing">Insert</span><button class="btn sm ghost ed-reset" type="button">Reset</button></div><div class="toks"></div></div>
+</div>
+<div class="ed-ctl">
+  <div class="mrow"><div class="mrl"><span>Type</span></div><div class="seg" data-k="type"></div></div>
+  <div class="mrow"><div class="mrl"><span>Status shows</span></div><div class="seg" data-k="show"></div></div>
+  <div class="mrow"><div class="mrl"><span>Image</span></div><div class="seg" data-k="image"></div><input class="url" data-u="image" placeholder="Image URL (https)" spellcheck="false" autocomplete="off" hidden></div>
+  <div class="mrow"><div class="mrl"><span>Small image</span></div><div class="seg" data-k="small_image"></div><input class="url" data-u="small_image" placeholder="Image URL (https)" spellcheck="false" autocomplete="off" hidden></div>
+  <div class="mrow"><div class="mrl"><span>Hover text</span></div><input class="url" data-f="image_text" placeholder="Image" spellcheck="false" autocomplete="off"><input class="url" data-f="small_text" placeholder="Small image" spellcheck="false" autocomplete="off"></div>
+  <div class="mrow"><div class="mrl"><span>Time</span></div><div class="seg" data-k="time"></div></div>
+</div>`;
+function buildEd(root){
+  root.innerHTML=ED_HTML;
+  const q=s=>root.querySelector(s), qa=s=>[...root.querySelectorAll(s)];
+  const ed={root,lay:null,def:null,host:null,kind:"game",last:null,mode:{image:"",small_image:""}};
+  const st=()=>{ const c=ed.host.ctx(); return c };
+  ed.changed=()=>ed.host.onChange(clone(ed.lay));
+  ed.load=host=>{
+    ed.host=host; ed.kind=host.kind; ed.lay=clone(host.lay); ed.def=host.def; ed.last=null;
+    ed.mode={image:imgMode(ed.lay.image),small_image:imgMode(ed.lay.small_image)};
+    const segs={type:ED_TYPES,show:ED_SHOW,image:ED_IMG[ed.kind],small_image:ED_SMALL[ed.kind],time:[["auto",ed.kind==="music"?"Progress":"Elapsed"],["none","Hidden"]]};
+    qa(".seg[data-k]").forEach(s=>{ s.innerHTML=segs[s.dataset.k].map(([v,l])=>`<button type="button" data-v="${v}">${esc(l)}</button>`).join("") });
+    q(".toks").innerHTML=host.tokens.map(t=>`<button class="tk" type="button" data-t="${t}" title="${esc(TOKDESC[t]||"")}">{${t}}</button>`).join("");
+    const ks=q(".ed-kinds"); ks.hidden=!host.kinds;
+    if(host.kinds) ks.innerHTML=host.kinds.map(([v,l])=>`<button type="button" data-v="${v}" class="${v===ed.kind?"on":""}">${esc(l)}</button>`).join("");
+    qa("[data-u]").forEach(i=>{ i.value=imgMode(ed.lay[i.dataset.u])==="url"?ed.lay[i.dataset.u]:"" });
+    qa(".ed-ctl [data-f]").forEach(i=>{ i.value=ed.lay[i.dataset.f]||"" });
+    ed.render();
+  };
+  ed.render=skip=>{
+    if(!ed.host) return;
+    const lay=ed.lay, c=st(), tok=c.tok, imgs=c.imgs;
+    const f=k=>clipT(fillT(lay[k],tok)), name=f("name"), details=f("details"), state=f("state"), vals={name,details,state};
+    let show=lay.show; if(!vals[show]) show="name";
+    qa(".dm [data-f]").forEach(i=>{ if(i===skip||document.activeElement===i) return; i.value=vals[i.dataset.f] });
+    q(".dm-head").textContent=TYPE_HEAD(lay.type,name);
+    q(".dm-line").innerHTML=`${TYPE_VERB[lay.type]||""} <em>${esc(vals[show]||"")}</em>`;
+    const big=advImg(lay.image,imgs,imgs.def), small=advImg(lay.small_image,imgs,null);
+    const im=q(".dm-img>img"), lt=q(".dm-img .letter"), sm=q(".dm-small"), sim=sm.querySelector("img");
+    if(big){ if(im.getAttribute("src")!==big){ im.hidden=true; im.onload=()=>{ im.hidden=false; lt.hidden=true }; im.onerror=()=>{ im.hidden=true; lt.hidden=false }; im.src=big } else if(im.complete&&im.naturalWidth){ im.hidden=false; lt.hidden=true } }
+    else { im.hidden=true; im.removeAttribute("src"); lt.hidden=false }
+    lt.textContent=((name||tok.name||tok.song||"?")[0]||"?").toUpperCase();
+    if(small){ sm.hidden=false; if(sim.getAttribute("src")!==small) sim.src=small } else { sm.hidden=true; sim.removeAttribute("src") }
+    q(".dm-img").title=f("image_text"); sm.title=f("small_text");
+    const t=q(".dm-time"); t.classList.toggle("off",lay.time==="none");
+    t.innerHTML=lay.time==="none"?"Time hidden":(ed.kind==="music"?'1:12<span class="pg"><i></i></span>3:25':"00:12:34 elapsed");
+    qa(".seg[data-k]").forEach(s=>{ const k=s.dataset.k; const cur=(k==="image"||k==="small_image")?ed.mode[k]:lay[k]; [...s.children].forEach(b=>b.classList.toggle("on",b.dataset.v===cur)) });
+    qa("[data-u]").forEach(i=>{ i.hidden=ed.mode[i.dataset.u]!=="url" });
+    q(".ed-reset").disabled=layOne(lay)===layOne(ed.def);
+  };
+  const setField=(f,v,skip)=>{ ed.lay[f]=v; ed.render(skip); ed.changed() };
+  root.addEventListener("input",e=>{
+    const i=e.target;
+    if(i.dataset.f) setField(i.dataset.f,i.value,i);
+    else if(i.dataset.u){ const k=i.dataset.u, v=i.value.trim(); ed.lay[k]=/^https:\/\/\S+$/.test(v)?v:""; ed.render(i); ed.changed() }
+  });
+  root.addEventListener("focusin",e=>{ const i=e.target; if(i.dataset&&i.dataset.f){ ed.last=i; if(i.classList.contains("inline")) i.value=ed.lay[i.dataset.f]||"" } });
+  root.addEventListener("focusout",e=>{ const i=e.target; if(i.dataset&&i.dataset.f&&i.classList.contains("inline")) setTimeout(()=>ed.render(),0) });
+  root.addEventListener("mousedown",e=>{ if(e.target.closest(".tk")) e.preventDefault() });
+  root.addEventListener("click",e=>{
+    const kb=e.target.closest(".ed-kinds button"); if(kb){ if(ed.host.onKind) ed.host.onKind(kb.dataset.v); return }
+    const b=e.target.closest(".seg[data-k] button");
+    if(b&&!b.disabled){
+      const k=b.parentNode.dataset.k, v=b.dataset.v;
+      if(k==="image"||k==="small_image"){
+        ed.mode[k]=v;
+        if(v==="url"){ const i=q(`[data-u="${k}"]`); ed.lay[k]=/^https:\/\/\S+$/.test(i.value.trim())?i.value.trim():""; ed.render(); i.focus() }
+        else { ed.lay[k]=v; ed.render() }
+      } else { ed.lay[k]=v; ed.render() }
+      ed.changed(); return;
+    }
+    if(e.target.closest(".dm-time")){ ed.lay.time=ed.lay.time==="none"?"auto":"none"; ed.render(); ed.changed(); return }
+    const tk=e.target.closest(".tk");
+    if(tk){
+      const i=ed.last&&root.contains(ed.last)?ed.last:q('.dm [data-f="state"]'), f=i.dataset.f, tag=`{${tk.dataset.t}}`;
+      const raw=ed.lay[f]||"", on=document.activeElement===i; let s=raw.length, en=raw.length;
+      if(on){ s=i.selectionStart; en=i.selectionEnd }
+      const ins=(s>0&&!/\s/.test(raw[s-1])?" ":"")+tag+(en<raw.length&&!/\s/.test(raw[en])?" ":"");
+      ed.lay[f]=raw.slice(0,s)+ins+raw.slice(en);
+      if(!i.classList.contains("inline")||on){ i.value=ed.lay[f]; if(on){ i.setSelectionRange(s+ins.length,s+ins.length) } }
+      ed.last=i; ed.render(on?i:null); ed.changed(); return;
+    }
+    if(e.target.closest(".ed-reset")&&!q(".ed-reset").disabled){
+      ed.lay=clone(ed.def); ed.mode={image:imgMode(ed.lay.image),small_image:imgMode(ed.lay.small_image)};
+      qa("[data-u]").forEach(i=>{ i.value="" }); qa(".ed-ctl [data-f]").forEach(i=>{ i.value=ed.lay[i.dataset.f]||"" });
+      if(document.activeElement&&root.contains(document.activeElement)) document.activeElement.blur();
+      ed.render(); ed.changed();
+    }
+  });
+  return ed;
+}
+const ADV={mode:"presence",kind:"game",tab:"layout",defs:null,site:null,t:0,mt:0};
+let ED1=null, ED2=null;
+const LP={d:null,k:-1,sim:0,running:false,t:0,poll:0,res:[],pend:{},lsig:"",msig:""};
+const advMusicNow=()=>(M.data&&M.data.now)||null;
+function presenceCtx(kind){
+  const title=$("#title").value.trim()||(S.selected&&S.selected.title)||programTitle()||"Game name";
+  const extra=$("#extra").value.trim(), icon=coverUrl()||"", cover=S.mediaThumb||"";
+  const lp=LP.d||{}, ch=lp.chunks||[], ly=ch.length?ch[0][1]:"A line of the lyrics", nx=ch.length>1?ch[1][1]:"The next line";
+  const tok={name:title,status:S.media?"":(extra||(S.follow?"Window title":"")),window:(S.follow&&!S.media?extra:"")||"Window title",program:(S.program&&(S.program.clean||S.program.name||"").replace(/\.exe$/i,""))||"program",
+    media:(S.media&&extra)||"Video title",channel:(S.mediaWho&&S.mediaWho.who)||"Channel",lyric:ly,next:nx,song:lp.title||"",artist:lp.artist||"",notes:"♪♪♪"};
+  if(!tok.status&&kind==="game"&&!(S.follow||S.media)) tok.status="Status line";
+  return {tok,imgs:{def:kind==="watch"?(cover||icon):icon,icon,cover}};
+}
+function musicCtx(){
+  const d=M.data, n=advMusicNow(), s=d&&d.sites[ADV.site], lines=M.lines||[];
+  const li=lines.length?Math.max(0,Math.min(M.idx,lines.length-1)):-1;
+  const img=(n&&n.image)||"";
+  return {tok:{song:n?n.title:"Song name",artist:n?n.artist:"Artist",site:s?s.name:"",name:n?n.title:"Song name",notes:"♪♪♪",
+    lyric:li>=0?lines[li][1]:"A line of the lyrics",next:li>=0&&lines[li+1]?lines[li+1][1]:"The next line"},imgs:{def:img,icon:img,cover:img}};
+}
+function loopCtx(){
+  const d=LP.d||{}, ch=d.chunks||[], n=ch.length; let k=LP.k>=0&&LP.k<n?LP.k:0;
+  const lyric=n?ch[k][1]:"A line of the lyrics"; let nx="";
+  for(let j=1;j<=n;j++){ const x=ch[(k+j)%n][1]; if(x){ nx=x; break } }
+  const song=d.title||"Song name", icon=d.icon||"";
+  return {tok:{name:song,song,artist:d.artist||"Artist",lyric,next:nx||"The next line",notes:"♪♪♪"},imgs:{def:icon,icon,cover:icon}};
+}
+function advHost1(){
+  const music=ADV.mode==="music", kind=music?"music":ADV.kind, defs=ADV.defs;
+  const lay=music?((M.data.sites[ADV.site]||{}).layout):(S.layout&&S.layout[kind]);
+  return {kind,lay:lay||defs[kind],def:defs[kind],tokens:defs.tokens[kind],ctx:music?musicCtx:()=>presenceCtx(kind),
+    kinds:music?null:[["game","Game"],["watch","Watching"]],
+    onKind:k=>{ ADV.kind=k; ED1.load(advHost1()) },
+    onChange:lay=>{
+      const same=layOne(lay)===layOne(defs[kind]), val=same?null:lay;
+      if(music){
+        const s=M.data.sites[ADV.site]; if(s) s.layout=val; M.sig=""; clearTimeout(ADV.mt);
+        const site=ADV.site; ADV.mt=setTimeout(()=>{ api().music_set(site,{layout:val}) },250);
+        const b=$("#madv"); if(b) b.classList.toggle("on",!!val);
+      } else { setLayout({...(S.layout||{game:null,watch:null}),[kind]:val}); renderCard() }
+    }};
+}
+function advHost2(){
+  const d=LP.d, defs=ADV.defs;
+  return {kind:"loop",lay:d.layout||d.default,def:d.default,tokens:defs.tokens.loop,ctx:loopCtx,
+    onChange:lay=>lpSet({layout:layOne(lay)===layOne(d.default)?null:lay},true)};
+}
+async function openAdv(mode){
+  ADV.mode=mode; ADV.site=mode==="music"?musicSite():null;
+  const [defs,loop]=await Promise.all([api().layout_defaults(ADV.site),api().loop_get()]);
+  ADV.defs=defs; LP.d=loop; LP.running=!!loop.running; LP.k=-1; LP.sim=0;
+  if(mode==="presence") ADV.kind=(S.media&&S.mediaWho)?"watch":"game";
+  if(!ED1){ ED1=buildEd($("#ed1")); ED2=buildEd($("#ed2")) }
+  LP.view="lyrics";
+  $("#advmodal").classList.add("on"); advTab("layout");
+}
+function advTab(t){
+  ADV.tab=t;
+  $$("#advtabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  $("#advp-layout").classList.toggle("on",t==="layout"); $("#advp-loop").classList.toggle("on",t==="loop");
+  const m=ADV.mode==="music", s=M.data&&M.data.sites[ADV.site];
+  $("#advctx").textContent=t==="loop"?"A lyric on repeat, as a presence of its own":m?(s?s.name:""):(payload().title||"This presence");
+  const upd=t==="layout"&&!m;
+  $("#advupd").hidden=!upd; $("#lpstart").hidden=t!=="loop"; $("#advfoot").hidden=!(upd||t==="loop"); advMsg(""); advFoot();
+  if(t==="layout") ED1.load(advHost1()); else lpOpen();
+}
+function advMsg(t,err){ const m=$("#advmsg"); m.textContent=t; m.classList.toggle("err",!!err) }
+function advFoot(){
+  const b=$("#advupd"); b.disabled=!S.running; b.title=S.running?"":"Start the presence first";
+}
+function advRefresh(){ // a presence changed under the open window (a saved app started or came back): it shows that one
+  try{
+    if(!$("#advmodal").classList.contains("on")) return;
+    advFoot();
+    if(ADV.mode==="presence"&&ADV.tab==="layout"){ ADV.kind=(S.media&&S.mediaWho)?"watch":"game"; advTab("layout") }
+  }catch(_){}
+}
+$("#advbtn").onclick=()=>openAdv("presence");
+$("#advtabs").onclick=e=>{ const b=e.target.closest("button[data-t]"); if(b&&b.dataset.t!==ADV.tab) advTab(b.dataset.t) };
+$("#advx").onclick=()=>{ $("#advmodal").classList.remove("on") };
+$("#advmodal").addEventListener("mousedown",e=>{ if(e.target===$("#advmodal")) $("#advmodal").classList.remove("on") });
+$("#advupd").onclick=async()=>{ if(!S.running) return; await update(); advMsg($("#status").textContent) };
+/* the lyrics loop */
+let lpTimer=0;
+function lpSet(patch,quiet){ // typed things wait a moment before they are sent
+  Object.assign(LP.pend,patch); clearTimeout(lpTimer);
+  lpTimer=setTimeout(async()=>{ const p=LP.pend; LP.pend={}; const d=await api().loop_set(p); LP.d=d; lpRender(true); if(!quiet&&ED2) ED2.render() },quiet?300:400);
+}
+async function lpNow(patch){ const d=await api().loop_set(patch); LP.d=d; lpRender(false); ED2.render() }
+function lpFmt(s){ s=Math.round(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0") }
+function lpOpen(){ lpRender(false); lpView(LP.view||"lyrics"); lpPoll() }
+function lpView(v){
+  LP.view=v; $$("#lpviews button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  $("#lp").hidden=v!=="lyrics"; $("#ed2").hidden=v!=="look";
+  if(v==="look") ED2.load(advHost2()); else { LP.markedK=-9; lpMark() }
+}
+$("#lpviews").onclick=e=>{ const b=e.target.closest("button"); if(b&&b.dataset.v!==LP.view) lpView(b.dataset.v) };
+function lpRender(keepFocus){
+  const d=LP.d; if(!d) return;
+  const set=(sel,v)=>{ const i=$(sel); if(document.activeElement!==i&&i.value!==String(v)) i.value=v };
+  $$("#lpsrc button").forEach(b=>b.classList.toggle("on",b.dataset.v===d.source));
+  $("#lpsong").hidden=d.source!=="song"; $("#lpownbox").hidden=d.source!=="own";
+  ownSync(d); set("#lpt",d.title||""); set("#lpa",d.artist||""); set("#lpcover",d.icon||""); $("#lpevery").min=Math.ceil(d.min_every||2); set("#lpevery",Math.max(Math.round(d.every||6),Math.ceil(d.min_every||2)));
+  const fixed=d.source==="own"||d.mode==="fixed"; $("#lpevery").title=d.source==="own"?"Seconds for a line without its own time":"Seconds per line";
+  $$("#lpmode button").forEach(b=>{ b.classList.toggle("on",b.dataset.v===(fixed?"fixed":"song")); if(b.dataset.v==="song"){ b.disabled=d.source==="own"||!d.count; b.title=d.source==="own"?"Your own lines have no timing":!d.count?"Pick a song first":"" } });
+  $("#lpevery").disabled=!fixed;
+  const sig=JSON.stringify(d.chunks);
+  if(sig!==LP.lsig){ LP.lsig=sig; $("#lplines").innerHTML=d.chunks.length?d.chunks.map((c,i)=>`<div class="lpl" data-i="${i}"><i>${lpFmt(c[0])}</i><span>${esc(c[1]||"♪")}</span></div>`).join(""):'<div class="mhint">The lines will show here.</div>'; LP.k=-2 }
+  lpMark(); lpBtn();
+  const rs=JSON.stringify([LP.res,d.id]);
+  if(rs!==LP.msig){ LP.msig=rs;
+    $("#lpres").innerHTML=LP.res.map(r=>`<div class="res pick ${r.id===d.id?"lsel":""}" data-id="${r.id}"><div class="t"><b>${esc(r.title)}</b><small>${esc(r.artist)}${r.duration?" · "+lpFmt(r.duration):""}</small>${r.preview?`<small class="pv">${esc(r.preview)}</small>`:""}</div></div>`).join("") }
+}
+function lpMark(){
+  const k=LP.k; $$("#lplines .lpl").forEach((n,i)=>n.classList.toggle("cur",i===k));
+  const cur=$("#lplines .lpl.cur"), box=$("#lplines"); if(cur&&LP.markedK!==k){ LP.markedK=k; box.scrollTop=Math.max(0,cur.offsetTop-box.clientHeight/2+cur.offsetHeight/2) }
+}
+function lpBtn(){
+  const d=LP.d, b=$("#lpstart"); b.textContent=LP.running?"Stop":"Start loop";
+  const cb=$("#lpclr"); if(cb&&d){ cb.disabled=!(d.id||d.count)||LP.running; cb.title=LP.running?"Stop the loop first":!(d.id||d.count)?"No song picked":"Unpick the song" }
+  b.disabled=!LP.running&&!(d&&d.chunks.length); b.title=b.disabled?"Pick a song or write some lines first":"";
+}
+function lpPoll(){
+  clearTimeout(LP.poll);
+  if(!$("#advmodal").classList.contains("on")||ADV.tab!=="loop") return;
+  Promise.resolve(api().loop_now()).then(r=>{
+    if(!r) return;
+    const n=(LP.d&&LP.d.chunks.length)||0; let k=r.running?r.k:(n?Math.floor(LP.sim++/2)%n:-1);
+    const was=LP.running; LP.running=!!r.running;
+    if(k!==LP.k){ LP.k=k; lpMark(); if(ED2) ED2.render() }
+    if(was!==LP.running) lpBtn();
+  }).catch(()=>{}).then(()=>{ LP.poll=setTimeout(lpPoll,1000) });
+}
+$("#lpsrc").onclick=e=>{ const b=e.target.closest("button"); if(b) lpNow({source:b.dataset.v}) };
+$("#lpmode").onclick=e=>{ const b=e.target.closest("button"); if(b&&!b.disabled) lpNow({mode:b.dataset.v}) };
+/* my lines: a row per line, with its own seconds (empty = Every) */
+const OWN_ROW='<div class="lpo"><span class="h" title="Drag to reorder"><svg viewBox="0 0 10 14"><circle cx="2.5" cy="2.5" r="1.3"/><circle cx="7.5" cy="2.5" r="1.3"/><circle cx="2.5" cy="7" r="1.3"/><circle cx="7.5" cy="7" r="1.3"/><circle cx="2.5" cy="11.5" r="1.3"/><circle cx="7.5" cy="11.5" r="1.3"/></svg></span><input class="t" maxlength="128" placeholder="Line" spellcheck="false" autocomplete="off"><input class="num" type="number" min="2" max="120" step="1" title="Seconds this line stays up"><button class="x" type="button" title="Remove the line"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></div>';
+let ownRev=0, ownTimer=0;
+const ownMin=()=>Math.ceil((LP.d&&LP.d.min_every)||2);
+const ownNorm=r=>r.map(x=>[x[0].split(/\s+/).filter(Boolean).join(" ").slice(0,200),x[1]>0?Math.round(Math.min(Math.max(x[1],2),120)*10)/10:0]);
+function ownSync(d){
+  const bs=JSON.stringify(d.own||[]);
+  if(bs!==LP.ownBs&&!LP.ownBusy){ LP.ownBs=bs; LP.own=(d.own&&d.own.length)?d.own.map(r=>[r[0],r[1]]):[["",0]]; ownBuild() }
+  ownPh(d);
+}
+function ownPh(d){ const e=Math.max(Math.round(d.every||6),ownMin()), m=ownMin();
+  $$("#lpownl .num").forEach(n=>{ if(n.placeholder!==String(e)) n.placeholder=e; if(n.min!==String(m)) n.min=m }) }
+function ownBuild(){
+  $("#lpownl").innerHTML=LP.own.map(()=>OWN_ROW).join("");
+  $$("#lpownl .lpo").forEach((n,i)=>{ n.dataset.i=i; n.querySelector(".t").value=LP.own[i][0]; n.querySelector(".num").value=LP.own[i][1]||"" });
+  $("#lpownadd").disabled=LP.own.length>=400; $("#lpownadd").title=LP.own.length>=400?"That's the most lines":"";
+  if(LP.d) ownPh(LP.d);
+}
+function ownSave(){ // typed things wait a moment before they are sent
+  const my=++ownRev; LP.ownBusy=true; clearTimeout(ownTimer);
+  ownTimer=setTimeout(async()=>{
+    let d=null; try{ d=await api().loop_set({source:"own",own:ownNorm(LP.own)}) }catch(e){}
+    if(my!==ownRev) return; // typed on meanwhile: the newer save finishes this
+    LP.ownBusy=false; if(d){ LP.d=d; LP.ownBs=JSON.stringify(d.own||[]); lpRender(true); if(ED2) ED2.render() }
+  },400);
+}
+const ownRow=n=>+n.closest(".lpo").dataset.i;
+const ownFocus=i=>{ const t=$$("#lpownl .t")[Math.max(0,Math.min(i,LP.own.length-1))]; if(t) t.focus() };
+$("#lpownl").addEventListener("input",e=>{
+  const i=ownRow(e.target);
+  if(e.target.classList.contains("t")){ LP.own[i][0]=e.target.value; ownSave() }
+  else if(e.target.classList.contains("num")){ const v=parseFloat(e.target.value);
+    if(e.target.value===""){ LP.own[i][1]=0; ownSave() } else if(v>=ownMin()){ LP.own[i][1]=Math.min(v,120); ownSave() } }
+});
+$("#lpownl").addEventListener("change",e=>{
+  if(!e.target.classList.contains("num")) return;
+  const i=ownRow(e.target), v=parseFloat(e.target.value);
+  if(e.target.value===""||!(v>0)){ e.target.value=""; LP.own[i][1]=0 } else { const c=Math.min(Math.max(v,ownMin()),120); e.target.value=c; LP.own[i][1]=c }
+  ownSave();
+});
+$("#lpownl").addEventListener("keydown",e=>{
+  if(!e.target.classList.contains("t")||e.isComposing) return;
+  const i=ownRow(e.target);
+  if(e.key==="Enter"){ e.preventDefault(); if(LP.own.length>=400) return; LP.own.splice(i+1,0,["",0]); ownBuild(); ownFocus(i+1) }
+  else if(e.key==="Backspace"&&e.target.value===""&&LP.own.length>1){ e.preventDefault(); LP.own.splice(i,1); ownBuild(); ownFocus(i-1<0?0:i-1); ownSave() }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); ownFocus(i-1) }
+  else if(e.key==="ArrowDown"){ e.preventDefault(); ownFocus(i+1) }
+});
+$("#lpownl").addEventListener("paste",e=>{ // several lines pasted at once become a row each
+  if(!e.target.classList.contains("t")) return;
+  const txt=(e.clipboardData&&e.clipboardData.getData("text"))||""; if(!/[\r\n]/.test(txt)) return;
+  e.preventDefault();
+  const i=ownRow(e.target), el=e.target, parts=txt.split(/\r?\n/).map(x=>x.trim()).filter(Boolean); if(!parts.length) return;
+  const head=el.value.slice(0,el.selectionStart), tail=el.value.slice(el.selectionEnd);
+  parts[0]=head+parts[0]; parts[parts.length-1]+=tail;
+  LP.own[i][0]=parts[0].slice(0,128);
+  LP.own.splice(i+1,0,...parts.slice(1).map(x=>[x.slice(0,128),0])); LP.own.length=Math.min(LP.own.length,400);
+  ownBuild(); ownFocus(i+parts.length-1); ownSave();
+});
+$("#lpownl").addEventListener("click",e=>{
+  const x=e.target.closest(".x"); if(!x) return;
+  LP.own.splice(ownRow(x),1); if(!LP.own.length) LP.own=[["",0]];
+  ownBuild(); ownSave();
+});
+$("#lpownadd").onclick=()=>{ if(LP.own.length>=400) return; LP.own.push(["",0]); ownBuild(); ownFocus(LP.own.length-1) };
+$("#lpownl").addEventListener("pointerdown",e=>{ // drag a line by its handle
+  const h=e.target.closest(".h"); if(!h) return; e.preventDefault();
+  const row=h.parentNode, from=ownRow(h); let at=from; h.setPointerCapture(e.pointerId); row.classList.add("drag");
+  const clear=()=>$$("#lpownl .lpo").forEach(n=>n.classList.remove("over","overend"));
+  const mv=ev=>{ const rows=$$("#lpownl .lpo"); at=rows.length;
+    for(let j=0;j<rows.length;j++){ const r=rows[j].getBoundingClientRect(); if(ev.clientY<r.top+r.height/2){ at=j; break } }
+    clear(); if(at<rows.length) rows[at].classList.add("over"); else rows[rows.length-1].classList.add("overend") };
+  const up=()=>{ h.removeEventListener("pointermove",mv); h.removeEventListener("pointerup",up); h.removeEventListener("pointercancel",up); clear(); row.classList.remove("drag");
+    const to=at>from?at-1:at; if(to!==from){ const [r]=LP.own.splice(from,1); LP.own.splice(to,0,r); ownBuild(); ownSave() } };
+  h.addEventListener("pointermove",mv); h.addEventListener("pointerup",up); h.addEventListener("pointercancel",up);
+});
+$("#lpt").oninput=e=>lpSet({title:e.target.value});
+$("#lpa").oninput=e=>lpSet({artist:e.target.value});
+$("#lpevery").oninput=e=>{ const v=parseFloat(e.target.value); if(v>=(+e.target.min||2)) lpSet({every:v}) };
+$("#lpevery").onchange=e=>{ const m=+e.target.min||2, v=parseFloat(e.target.value); if(!(v>=m)){ e.target.value=m; lpSet({every:m}) } };
+$("#lpcover").oninput=e=>{ const v=e.target.value.trim(); if(v===""||/^https:\/\/\S+$/.test(v)) lpSet({icon:v}) };
+async function lpSearch(){
+  const q=$("#lpq").value.trim(); if(!q) return;
+  $("#lpres").innerHTML='<div class="mhint">Searching…</div>';
+  const r=await api().loop_search(q);
+  LP.res=Array.isArray(r)?r:[]; LP.msig="";
+  if(!LP.res.length) $("#lpres").innerHTML=`<div class="mhint">${r&&r.error?esc(r.error):"No songs with timed lyrics found."}</div>`; else lpRender(false);
+}
+$("#lpgo").onclick=lpSearch; $("#lpq").onkeydown=e=>{ if(e.key==="Enter") lpSearch() };
+async function lpClear(){
+  const d=await api().loop_clear();
+  if(d.error){ advMsg(d.error,true); return }
+  advMsg(""); LP.d=d; LP.k=-2; lpRender(false); ED2.render();
+}
+$("#lpclr").onclick=lpClear;
+$("#lpres").onclick=async e=>{
+  const r=e.target.closest(".res[data-id]"); if(!r) return;
+  if(r.classList.contains("lsel")){ if(!LP.running) lpClear(); return } // clicking the picked song again unpicks it
+  const d=await api().loop_pick(parseInt(r.dataset.id,10));
+  if(d.error){ advMsg(d.error,true); return }
+  advMsg(""); LP.d=d; LP.k=-2; lpRender(false); ED2.render();
+};
+$("#lpstart").onclick=async()=>{
+  advMsg("");
+  if(LP.running){ await api().stop(); S.running=false; S.startedAt=null; renderElapsed(); status("Presence stopped"); LP.running=false; lpBtn(); return }
+  const r=await api().loop_start();
+  if(r.error){ advMsg(START_ERRORS[r.error]||r.error,true); return }
+  S.running=true; S.startedAt=r.view.started_at; showActive(r.view); renderElapsed(); status("Lyrics loop active","live"); LP.running=true; lpBtn();
+};
 
 /* ---------- themes ---------- */
 const THEMES=[
@@ -2105,7 +2996,7 @@ function settingStatus(){ // the short state shown on each section row
 function openHelp(id){ // the "?" icons: open Help on the matching section
   showTab("help");
   const hq=$("#hq"); if(hq.value){ hq.value=""; hq.oninput({target:hq}) }
-  const accs=$$("#page-help .acc"); accs.forEach(a=>a.open=a.id===id);
+  const accs=$$("#page-help .acc"); accs.forEach(a=>{ a.open=MAXC.matches||a.id===id; if(a.dataset.pre!==undefined) a.dataset.pre=a.id===id?"1":"0" });
   const t=$("#"+id); if(t){ t.scrollIntoView({block:"start"}); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash") }
   $("#helpbacktxt").textContent=S.helpFrom==="music"?"Back to Music":"Back to Settings";
   $("#helpback").hidden=false;
@@ -2113,9 +3004,9 @@ function openHelp(id){ // the "?" icons: open Help on the matching section
 $$("#page-help .acc").forEach(a=>a.addEventListener("animationend",()=>a.classList.remove("flash")));
 function openSetting(key){ // the links in Help: back to the matching section of Settings
   showTab("settings");
-  const d=$(`.sg[data-sg=${key}]`); if(d){ d.open=true; d.scrollIntoView({block:"nearest"}) }
+  const d=$(`.sg[data-sg=${key}]`); if(d){ d.open=true; if(d.dataset.pre!==undefined) d.dataset.pre="1"; d.scrollIntoView({block:"nearest"}) }
 }
-$$(".sg").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open) setTimeout(()=>d.scrollIntoView({block:"nearest",behavior:"smooth"}),30) }));
+$$(".sg").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open&&!MAXC.matches) setTimeout(()=>d.scrollIntoView({block:"nearest",behavior:"smooth"}),30) }));
 $$(".q[data-help]").forEach(b=>b.onclick=()=>{ if(b.closest("#page-music")) return; const g=b.closest(".sg"); S.setFrom=g?g.dataset.sg:null; S.helpFrom="settings"; openHelp(b.dataset.help) });
 $$("a[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault(); openSetting(a.dataset.go)});
 $("#helpback").onclick=()=>S.helpFrom==="music"?showTab("music"):openSetting(S.setFrom);
@@ -2185,18 +3076,21 @@ let musicPollTimer=0,musicTickTimer=0,windowAppVisible=true;
 function musicPageLive(){return windowAppVisible&&!document.hidden&&$("#page-music").classList.contains("on")}
 function scheduleMusicPoll(delay){
   if(musicPollTimer||!musicPageLive()) return;
-  musicPollTimer=setTimeout(()=>{musicPollTimer=0;musicPoll()},delay==null?1000:delay);
+  const defPoll=dv("music_poll_ms",1000);
+  musicPollTimer=setTimeout(()=>{musicPollTimer=0;musicPoll()},delay==null?defPoll:delay);
 }
 function syncMusicTick(){
   const n=M.data&&M.data.now;
-  const delay=musicPageLive()&&n&&n.playing&&n.start?(M.lines.length&&!$("#mlines").hidden?250:1000):0;
+  const tickMs=dv("lyrics_tick_ms",250);
+  const delay=musicPageLive()&&n&&n.playing&&n.start?(M.lines.length&&!$("#mlines").hidden?tickMs:1000):0;
   if(musicTickTimer){clearTimeout(musicTickTimer);musicTickTimer=0}
   if(delay) musicTickTimer=setTimeout(()=>{musicTickTimer=0;musicTick();syncMusicTick()},delay);
 }
 function syncMusicTimers(){
   syncMusicTick();
   if(musicPageLive()){
-    if(!musicPollTimer&&!M.busy) scheduleMusicPoll(M.data&&M.data.now?(M.data.now.playing?1000:1500):2000);
+    const basePoll=dv("music_poll_ms",1000);
+    if(!musicPollTimer&&!M.busy) scheduleMusicPoll(M.data&&M.data.now?(M.data.now.playing?basePoll:Math.round(basePoll*1.5)):Math.max(1500,basePoll*2));
   }else if(musicPollTimer){clearTimeout(musicPollTimer);musicPollTimer=0}
 }
 async function musicPoll(req){
@@ -2208,7 +3102,7 @@ async function musicPoll(req){
   try{ M.data=await api().music_now(req||{}); renderMusic() }catch(e){}
   M.busy=false;
   if(M.queued){ const q=M.queued; M.queued=null; musicPoll(q) }
-  else scheduleMusicPoll(M.data&&M.data.now?(M.data.now.playing?1000:1500):2000);
+  else { const basePoll=dv("music_poll_ms",1000); scheduleMusicPoll(M.data&&M.data.now?(M.data.now.playing?basePoll:Math.round(basePoll*1.5)):Math.max(1500,basePoll*2)); }
 }
 const MSEG={
   status:(v)=>v?[["title","Title"],["artist","Episode"],["name","Name"]]:[["title","Title"],["artist","Artist"],["lyrics","Lyrics"],["name","Name"]],
@@ -2239,16 +3133,17 @@ function renderMusic(){
   const sig=JSON.stringify([site,s]);
   if(sig!==M.sig && !($("#mset").contains(document.activeElement)&&document.activeElement.tagName==="INPUT")){
     M.sig=sig;
-    const seg=(k)=>`<div class="seg" data-k="${k}">${MSEG[k](video).map(([v,l])=>`<button data-v="${v}" class="${s[k]===v?"on":""}">${l}</button>`).join("")}</div>`;
+    const lay=!!s.layout, seg=(k,off)=>`<div class="seg" data-k="${k}">${MSEG[k](video).map(([v,l])=>`<button data-v="${v}" class="${s[k]===v?"on":""}"${off?' disabled title="Set in Advanced options"':""}>${l}</button>`).join("")}</div>`;
     const row=(label,hint,ctrl,help)=>`<div class="mrow"><div class="mrl"><span>${label}</span>${help?qbtn(help):""}</div>${hint?`<small>${hint}</small>`:""}${ctrl}</div>`;
-    $("#mset").innerHTML=row("Status shows","What your Discord status says.",seg("status"),"About Status shows")
-      +(s.status==="lyrics"&&!video?row("When no lyrics","For intros, breaks and songs without any.",seg("nolyrics")):"")
+    $("#mrows").innerHTML=row("Status shows",lay?"Set in Advanced options.":"What your Discord status says.",seg("status",lay),"About Status shows")
+      +(s.status==="lyrics"&&!video&&!lay?row("When no lyrics","For intros, breaks and songs without any.",seg("nolyrics")):"")
       +row("Cover","",seg("icon")+(s.icon==="custom"?`<input class="url" id="murl" placeholder="Image URL (https)" spellcheck="false" autocomplete="off" value="${esc(s.icon_url||"")}">`:""),"About the cover")
-      +row("Shows as",`Discord says “${s.kind==="watching"?"Watching":"Listening to"} ${esc(s.name)}”.`,seg("kind"));
+      +row("Shows as",lay?"Set in Advanced options.":`Discord says “${s.kind==="watching"?"Watching":"Listening to"} ${esc(s.name)}”.`,seg("kind",lay));
     const tg=(k,l,tip,help)=>`<button class="mtg" type="button" role="switch" aria-checked="${!!s[k]}" data-b="${k}" title="${esc(tip)}"><span class="tg ${s[k]?"on":""}"></span>${l}</button>${help?qbtn(help):""}`;
     $("#mtoggles").innerHTML=tg("on","Show on Discord",`Show or hide ${s.name} on Discord.`)
       +tg("button","Button",`Adds a “Listen on ${s.name}” button to your presence.`,"About the button")
-      +(video?"":tg("clean","Clean titles","Removes “(Official Video)” and similar from titles.","About clean titles"));
+      +(video?"":tg("clean","Clean titles","Removes “(Official Video)” and similar from titles.","About clean titles"))
+      +`<button class="pill ${s.layout?"on":""}" id="madv" type="button" title="Customize how this song looks on Discord"><svg viewBox="0 0 16 16"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.6"/><circle cx="5.5" cy="11.5" r="1.6"/></svg><span>Advanced options</span></button>`;
   }
   // the lyrics of the song
   const L=d.lyrics, using=canLyr&&L&&!L.loading&&L.using>0?L.using:0;
@@ -2311,7 +3206,7 @@ function musicTick(){
     M.idx=idx;
     for(let i=0;i<ps.length;i++) ps[i].className=(L[i][1]?"":"brk ")+(i===idx?"cur":Math.abs(i-idx)===1?"near":"");
     const el=idx>=0?ps[idx]:null;
-    box.scrollTo({top:el?el.offsetTop-box.clientHeight/2+el.offsetHeight/2:0,behavior:M.settled?"smooth":"auto"});
+    box.scrollTo({top:el?el.offsetTop-box.clientHeight/2+el.offsetHeight/2:0,behavior:M.settled&&dv("smooth_scroll",true)?"smooth":"auto"});
     M.settled=true;
   }
 }
@@ -2339,7 +3234,7 @@ function scheduleGlowPoll(){
       G.busy=false;
     }
     scheduleGlowPoll();
-  },60);
+  },dv("glow_poll_ms",60));
 }
 const ORB={list:[],acc:0,vis:0,gate:0,last:0,col:null,colAt:0,beats:[]};
 function orbFrame(now,calm,aud){
@@ -2352,14 +3247,15 @@ function orbFrame(now,calm,aud){
   if(ORB.vis<.02&&aud<.02){ L.length=0; ORB.acc=0 }  // silence: every orb goes, none are left to come back with the next song
   const x=Math.max(0,Math.min(1,(calm-.45)/.3)); ORB.gate+=(x*x*(3-2*x)-ORB.gate)*(x>ORB.gate?.03:.1);
   const show=ORB.vis*ORB.gate;
-  ORB.acc+=dt*2.2*show;
-  while(ORB.acc>=1&&L.length<40){ ORB.acc-=1;
-    L.push({x:Math.random()*W,y:H+14,r:2+Math.random()*3.5,vy:22+Math.random()*30,ph:Math.random()*6.28,fq:.25+Math.random()*.5,amp:8+Math.random()*16,c:ORB.col[(Math.random()*3)|0],age:0,life:(H+28)/(22+Math.random()*30)}) }
+  ORB.acc+=dt*dv("orb_rate",2.2)*show;
+  const maxOrbs=dv("orb_max",40);
+  while(ORB.acc>=1&&L.length<maxOrbs){ ORB.acc-=1;
+    L.push({x:Math.random()*W,y:H+14,r:(2+Math.random()*3.5)*dv("orb_size",1),vy:22+Math.random()*30,ph:Math.random()*6.28,fq:.25+Math.random()*.5,amp:(8+Math.random()*16)*dv("orb_sway",1),c:ORB.col[(Math.random()*3)|0],age:0,life:(H+28)/(22+Math.random()*30)}) }
   ORB.acc=Math.min(ORB.acc,1);
   const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
-  for(let i=L.length-1;i>=0;i--){ const o=L[i]; o.age+=dt; o.y-=o.vy*dt*(.7+calm*.5); o.x+=Math.sin(o.age*o.fq*2+o.ph)*o.amp*dt;
+  for(let i=L.length-1;i>=0;i--){ const o=L[i]; o.age+=dt; o.y-=o.vy*dt*dv("orb_speed",1)*(.7+calm*.5); o.x+=Math.sin(o.age*o.fq*2+o.ph)*o.amp*dt;
     if(o.y<-20){ L.splice(i,1); continue }
-    const edge=Math.min(1,o.age/2.5,(o.y+20)/(H*.22)), a=.5*edge*ORB.vis;
+    const edge=Math.min(1,o.age/2.5,(o.y+20)/(H*.22)), a=dv("orb_alpha",.5)*edge*ORB.vis;
     if(a<.01) continue;
     const gr=g.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r*2.6);
     gr.addColorStop(0,o.c); gr.addColorStop(.35,o.c); gr.addColorStop(1,"transparent");
@@ -2372,16 +3268,17 @@ function glowFrame(now){
   if(!glowLive()){clearGlowVisuals();return}
   const box=$("#mlpanel"); G.shown=true; box.classList.add("glow");
   const c=G.c,t=G.t;
-  for(const k of ["e","b","m","h"]) c[k]+=((t[k]||0)-c[k])*((t[k]||0)>c[k]?.5:.1);
+  for(const k of ["e","b","m","h"]) c[k]+=((t[k]||0)-c[k])*((t[k]||0)>c[k]?dv("glow_attack",.5):dv("glow_release",.1));
   G.slow+=(c.e-G.slow)*.015;
-  const flare=Math.min(1,Math.max(0,c.e-G.slow-.1)*2.4);
-  G.pulse*=.86;
-  const set=(k,v)=>box.style.setProperty("--"+k,v.toFixed(3));
+  const flare=Math.min(1,Math.max(0,c.e-G.slow-.1)*dv("flare_gain",2.4));
+  G.pulse*=dv("pulse_decay",.86);
+  const gs=dv("glow_sensitivity",1), os=dv("orb_sensitivity",1);
+  const set=(k,v)=>box.style.setProperty("--"+k,Math.min(dv("glow_cap",1.5),v*gs).toFixed(3));
   set("e",c.e); set("b",c.b); set("m",c.m); set("h",c.h); set("f",flare); set("p",G.pulse);
   const t0=performance.now(); ORB.beats=ORB.beats.filter(x=>t0-x<4000);
   const slow=Math.max(0,1-ORB.beats.length/4/3);
-  const calm=Math.max(0,Math.min(1,1-c.e*1.2))*(.5+.5*slow);
-  const aud=Math.max(0,Math.min(1,((t.a||0)-.1)/.3));
+  const calm=Math.max(0,Math.min(1,(1-c.e*1.2)*os))*(.5+.5*slow);
+  const aud=Math.max(0,Math.min(1,(((t.a||0)-.1)/.3)*os));
   orbFrame(t0,calm,aud);
   if(glowLive()&&!glowFrameId) glowFrameId=requestAnimationFrame(glowFrame);
 }
@@ -2405,6 +3302,7 @@ $("#mglowq").onclick=()=>{ S.helpFrom="music"; openHelp("h-music") };
 $("#msites").onclick=e=>{const b=e.target.closest("button[data-s]"); if(!b) return; M.picked=b.dataset.s; M.sig=""; renderMusic()};
 const musicClick=async e=>{
   const q=e.target.closest(".q[data-help]"); if(q){ S.helpFrom="music"; openHelp(q.dataset.help); return }
+  if(e.target.closest("#madv")){ openAdv("music"); return }
   const site=musicSite(), s=M.data&&M.data.sites[site]; if(!s) return;
   const b=e.target.closest("button[data-v]"), sw=e.target.closest("[data-b]");
   let patch=null;
@@ -2414,7 +3312,7 @@ const musicClick=async e=>{
   Object.assign(s,patch); M.sig=""; M.lsig=""; renderMusic();
   await api().music_set(site,patch); musicPoll();
 };
-$("#mset").onclick=musicClick; $("#mtoggles").onclick=musicClick;
+$("#mset").onclick=musicClick;
 let murlTimer; $("#mset").addEventListener("input",e=>{
   if(e.target.id!=="murl") return;
   clearTimeout(murlTimer); murlTimer=setTimeout(async()=>{
@@ -2440,21 +3338,487 @@ $("#clear").onclick=clearSelection;
 $("#extra").addEventListener("input",()=>{S.cleared=false; updateKeep()});
 let cardTimer; ["#title","#iconurl"].forEach(s=>$(s).oninput=()=>{S.cleared=false; syncEnabled(); clearTimeout(cardTimer); cardTimer=setTimeout(renderCard,350)});
 $("#min").onclick=()=>api().minimize(); $("#close").onclick=()=>api().close();
+/* ---------- maximize ---------- */
+const WIDE=matchMedia("(min-width:1200px) and (min-height:700px)");
+const MAX_SVG='<svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>';
+const RESTORE_SVG='<svg viewBox="0 0 16 16"><rect x="2.5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M5 5V3.5A1.5 1.5 0 016.5 2h6A1.5 1.5 0 0114 3.5v6a1.5 1.5 0 01-1.5 1.5H11"/></svg>';
+let MAXED=false;
+function setMax(m){
+  MAXED=!!m; $("#max").innerHTML=m?RESTORE_SVG:MAX_SVG; $("#max").setAttribute("aria-label",m?"Restore":"Maximize");
+}
+async function toggleMax(){ if(!apiReady()||typeof api().toggle_maximize!=="function") return; try{ setMax(await api().toggle_maximize()) }catch(_){} }
+$("#max").onclick=toggleMax;
+$(".titlebar").ondblclick=e=>{ if(!e.target.closest("button")) toggleMax() };
+/* maximized: the title bar doesn't move the window; pulling it down restores the size and carries the window along */
+let tbDrag=null;
+$(".titlebar").addEventListener("mousedown",e=>{
+  if(!MAXED) return;
+  e.stopPropagation();
+  if(e.button!==0||e.target.closest("button")) return;
+  tbDrag={x:e.screenX,y:e.screenY,rx:e.clientX/innerWidth,cy:e.clientY};
+});
+window.addEventListener("mousemove",async e=>{
+  if(!tbDrag) return;
+  if(!(e.buttons&1)){ tbDrag=null; return }
+  if(Math.abs(e.screenX-tbDrag.x)<4&&Math.abs(e.screenY-tbDrag.y)<4) return;
+  const t=tbDrag; tbDrag=null;
+  if(!apiReady()||typeof api().drag_restore!=="function") return;
+  try{ setMax(await api().drag_restore(t.rx,t.cy)) }catch(_){}
+});
+window.addEventListener("mouseup",()=>{ tbDrag=null });
+WIDE.addEventListener("change",()=>{ if($("#page-recent").classList.contains("on")) renderRecent(); cardBanner() });
+/* the card shows the game's own banner behind it while maximized (the same picture My Games uses); no banner: the colored backdrop stays */
+function cardBanner(){
+  const card=$("#card"), sel=S.selected, bn=(sel&&(sel.banner||steamBanner(sel.launch)))||null;
+  let img=card.querySelector(".cbg");
+  if(!WIDE.matches||!bn){ if(img) img.remove(); card.classList.remove("hasbn"); return }
+  if(img&&img.dataset.bn===bn) return;
+  if(img) img.remove();
+  img=el("img","hbg cbg"); img.alt=""; img.draggable=false; img.referrerPolicy="no-referrer"; img.dataset.bn=bn;
+  img.onload=()=>{ img.classList.add("on"); card.classList.add("hasbn") };
+  img.onerror=()=>{ img.remove(); card.classList.remove("hasbn") };
+  img.src=(bnCache[bn])||bn; card.prepend(img);
+  if(sel) warmBanners([sel]);
+}
+
 document.addEventListener("keydown",e=>{ if(infoMedia.length>1&&$("#infomodal").classList.contains("on")&&$("#strip")&&$("#strip").closest(".info-pane.on")&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!e.target.closest(".vp")){ stepMedia(e.key==="ArrowRight"?1:-1) }
   else if((e.key==="f"||e.key==="F")&&$("#infomodal").classList.contains("on")&&$("#mv")&&$("#mv").querySelector(".pic")&&!e.target.closest("input,textarea")){ toggleMvFs() }
   if(e.key==="Escape"){ if(document.fullscreenElement){ try{ document.exitFullscreen() }catch(_){} return }
     if($("#editor").classList.contains("on")) closeEditor(); closeThemeEdit(false); closeInfo(); if($("#updmodal").classList.contains("on")&&!$("#uplater").disabled) laterUpdate(); $$(".overlay.on").forEach(o=>o.classList.remove("on")) } });
 
+/* ---------- developer (experimental) ---------- */
+let DEV_TABS=[["presence","Presence"],["music","Music"],["glow","Glow"],["games","My Games"],["app","App"],["debug","Debug"]], DEV_SPECS=[];
+const DEV_SCOPE={presence:"How the music presence is sent to Discord",music:"The Music tab, the Spotify app, the extension and the lyrics lookup",glow:"The lyrics glow, the floating orbs and the audio analysis",games:"Game detection, the notification and the watchers",app:"The window, memory and network",debug:"Live numbers, the event log and the raw settings"};
+const DEV={enabled:false};
+try{ const s=JSON.parse(localStorage.getItem("ap_dev")||"null"); if(s&&typeof s==="object") Object.assign(DEV,s) }catch(_){}
+const DEVUI={tab:"presence",q:"",mode:"all",rows:new Map(),timer:0};
+const RESET_SVG='<svg viewBox="0 0 16 16"><path d="M3 3v3h3"/><path d="M3.4 6A5 5 0 1 1 3 8.2"/></svg>';
+/* what the code reads: the developer value while the switch is on, otherwise the normal one */
+function dv(key,normal){ const v=DEV[key]; return DEV.enabled&&v!==undefined?v:normal }
+const devDec=s=>(String(s.step||1).split(".")[1]||"").length;
+const devClamp=(s,v)=>{ v=Math.max(s.min,Math.min(s.max,v)); return s.kind==="int"?Math.round(v):Number(v.toFixed(4)) };
+const devSame=(a,b)=>typeof a==="number"&&typeof b==="number"?Math.abs(a-b)<1e-9:a===b;
+const devChanged=s=>!devSame(DEV[s.key],s.default);
+const devFmt=(s,v)=>s.kind==="bool"?(v?"on":"off"):Number(v).toFixed(devDec(s))+(s.unit?" "+s.unit:"");
+function devFix(s,v){ // a stored value that doesn't fit its setting goes back to the default
+  if(s.kind==="bool") return typeof v==="boolean"?v:s.default;
+  return typeof v==="number"&&isFinite(v)?devClamp(s,v):s.default;
+}
+function setDevSchema(sc){
+  if(!sc||!Array.isArray(sc.specs)||!sc.specs.length) return;
+  DEV_TABS=sc.tabs; DEV_SPECS=sc.specs;
+  for(const s of DEV_SPECS) DEV[s.key]=devFix(s,DEV[s.key]);
+  if(!DEV_TABS.some(t=>t[0]===DEVUI.tab)) DEVUI.tab=DEV_TABS[0][0];
+  devBuildTabs(); if($("#devmodal").classList.contains("on")) devBuildList();
+}
+function devBuildTabs(){
+  const box=$("#devtabs"); box.textContent="";
+  for(const [id,label] of DEV_TABS){
+    const b=el("button","dtab"); b.type="button"; b.dataset.t=id; b.setAttribute("role","tab");
+    const t=el("span"); t.textContent=label; const n=el("em"); n.hidden=true; b.append(t,n); box.appendChild(b);
+  }
+  devPaintTabs();
+}
+function devPaintTabs(){
+  const free=!!DEVUI.q.trim()||DEVUI.mode==="changed";
+  for(const b of $$("#devtabs .dtab")){
+    const id=b.dataset.t, n=DEV_SPECS.filter(s=>s.tab===id&&devChanged(s)).length;
+    b.classList.toggle("on",!free&&id===DEVUI.tab); b.setAttribute("aria-selected",!free&&id===DEVUI.tab); b.title=DEV_SCOPE[id]||"";
+    const em=b.querySelector("em"); em.hidden=!n; em.textContent=n;
+  }
+  for(const b of $$("#devmode button")) b.classList.toggle("on",b.dataset.m===DEVUI.mode);
+}
+function devRow(s){
+  const row=el("div","drow"), key=el("span","dkey"), lab=el("span","dlab"), was=el("span","dwas"), rst=el("button","drst",RESET_SVG);
+  row.dataset.k=s.key; key.textContent=s.key; lab.textContent=s.label; rst.type="button"; rst.setAttribute("aria-label","Reset to default");
+  const r={row,rst,was};
+  let ctl;
+  if(s.kind==="bool"){
+    const tg=el("button","tg"); tg.type="button"; tg.setAttribute("role","switch"); tg.setAttribute("aria-label",s.label);
+    tg.onclick=()=>devSet(s,!DEV[s.key]);
+    r.tg=tg; ctl=el("span","dtgw"); ctl.appendChild(tg);
+  }else{
+    const num=document.createElement("input"), unit=el("i");
+    ctl=el("span","dnum");
+    num.type="number"; num.min=s.min; num.max=s.max; num.step=s.step||"any"; num.setAttribute("aria-label",s.label);
+    unit.textContent=s.unit||""; ctl.append(num,unit);
+    num.oninput=()=>{ const v=parseFloat(num.value); if(isFinite(v)) devSet(s,v,true) };
+    num.onchange=()=>{ const v=parseFloat(num.value); if(isFinite(v)) devSet(s,v); else devPaint(s,true) };
+    num.onblur=()=>devPaint(s,true);
+    r.num=num;
+  }
+  row.append(key,lab,was,ctl,rst);
+  rst.onclick=()=>{ devSet(s,s.default); if(DEVUI.mode==="changed") devRebuild() };
+  row.title=(s.hint?s.hint+"\n":"")+"Default: "+devFmt(s,s.default);
+  DEVUI.rows.set(s.key,r);
+  devPaint(s,true);
+  return row;
+}
+function devPaint(s,force){
+  const r=DEVUI.rows.get(s.key); if(!r) return;
+  const v=DEV[s.key], on=!!DEV.enabled, ch=devChanged(s);
+  r.row.classList.toggle("ch",ch);
+  r.was.textContent=ch?(s.kind==="bool"?(s.default?"on":"off"):Number(s.default).toFixed(devDec(s))):"";
+  if(s.kind==="bool"){ r.tg.classList.toggle("on",!!v); r.tg.setAttribute("aria-checked",!!v); r.tg.disabled=!on }
+  else{
+    if(force||document.activeElement!==r.num) r.num.value=Number(v).toFixed(devDec(s));
+    r.num.disabled=!on;
+  }
+  r.rst.disabled=!on||!ch; r.rst.title="Reset to "+devFmt(s,s.default);
+}
+function devBuildList(){
+  const body=$("#devbody"), q=DEVUI.q.trim().toLowerCase(), words=q.split(/\s+/).filter(Boolean);
+  const tabName=Object.fromEntries(DEV_TABS);
+  body.textContent=""; DEVUI.rows=new Map(); body.classList.toggle("off",!DEV.enabled);
+  const specs=DEV_SPECS.filter(s=>(DEVUI.mode!=="changed"||devChanged(s))&&(words.length?words.every(w=>(s.label+" "+s.group+" "+s.key+" "+(s.hint||"")+" "+tabName[s.tab]).toLowerCase().includes(w)):DEVUI.mode==="changed"||s.tab===DEVUI.tab));
+  let grp=null, last="";
+  for(const s of specs){
+    const name=words.length||DEVUI.mode==="changed"?tabName[s.tab]+" · "+s.group:s.group;
+    if(name!==last){ last=name; grp=el("div","dgrp"); const h=el("h3"); h.textContent=name; grp.appendChild(h); body.appendChild(grp) }
+    grp.appendChild(devRow(s));
+  }
+  if(!specs.length) body.appendChild(el("div","dev-empty",DEVUI.mode==="changed"&&!words.length?"Nothing changed":"No settings"));
+  if(!words.length&&DEVUI.mode==="all"&&DEVUI.tab==="debug") body.appendChild(devDebugPanel());
+  devPaintTabs(); devPaintFoot();
+}
+function devVisible(){ return DEV_SPECS.filter(s=>DEVUI.rows.has(s.key)) }
+function devRebuild(){ const b=$("#devbody"), y=b.scrollTop; devBuildList(); b.scrollTop=y }
+function devPaintFoot(){
+  const on=!!DEV.enabled;
+  $("#devcount").textContent=DEV_SPECS.filter(devChanged).length+" changed of "+DEV_SPECS.length;
+  $("#devresettab").disabled=!on||!devVisible().some(devChanged);
+  $("#devreset").disabled=!on||!DEV_SPECS.some(devChanged);
+}
+function devRefresh(){ // after the switch or several values changed at once
+  $("#devon").classList.toggle("on",!!DEV.enabled); $("#devon").setAttribute("aria-checked",!!DEV.enabled);
+  $("#devbody").classList.toggle("off",!DEV.enabled);
+  for(const s of devVisible()) devPaint(s,true);
+  devPaintTabs(); devPaintFoot(); devSyncJson();
+}
+let devSaveTimer=0;
+function applyDev(persist=true){
+  $("#devbtn").classList.toggle("on",!!DEV.enabled);
+  document.documentElement.classList.toggle("nomotion",!!dv("reduce_motion",false));
+  try{ localStorage.setItem("ap_dev",JSON.stringify(DEV)) }catch(_){}
+  syncMusicTimers(); syncGlowActivity();
+  if(persist&&apiReady()){
+    clearTimeout(devSaveTimer);
+    devSaveTimer=setTimeout(()=>{ if(S.cfg) S.cfg.dev={...DEV}; api().set_setting("dev",DEV) },200);
+  }
+}
+function devSet(s,v,typing){
+  DEV[s.key]=devFix(s,v);
+  const r=DEVUI.rows.get(s.key);
+  if(r&&typing&&r.num&&document.activeElement===r.num){ r.row.classList.toggle("ch",devChanged(s)); r.rst.disabled=!DEV.enabled||!devChanged(s); r.was.textContent=devChanged(s)?Number(s.default).toFixed(devDec(s)):"" }
+  else devPaint(s,true);
+  applyDev(true); devPaintTabs(); devPaintFoot(); devSyncJson();
+}
+function renderDev(){ // the button, the animation switch and, when it is open, the window
+  $("#devbtn").classList.toggle("on",!!DEV.enabled);
+  document.documentElement.classList.toggle("nomotion",!!dv("reduce_motion",false));
+  if($("#devmodal").classList.contains("on")) devRefresh();
+}
+function devReset(specs){
+  for(const s of specs) DEV[s.key]=s.default;
+  applyDev(true); devRefresh(); if(DEVUI.mode==="changed") devRebuild();
+}
+/* debug tab: live numbers, the event log and the settings as JSON */
+function devDebugPanel(){
+  const w=el("div","dgrp");
+  w.innerHTML='<h3>Live</h3><div class="dlive" id="dlive"></div><h3 style="padding-top:14px">Event log</h3><pre class="dlog" id="dlog"></pre><h3 style="padding-top:14px">Settings JSON</h3><textarea class="djson" id="djson" spellcheck="false"></textarea><div class="dbar"><button class="btn ghost sm" id="djcopy" type="button">Copy</button><button class="btn sm" id="djapply" type="button">Apply</button><span class="err-msg" id="djerr"></span></div>';
+  setTimeout(()=>{ devSyncJson(true); devStats(); $("#djcopy").onclick=devCopy; $("#djapply").onclick=devApplyJson; $("#djson").oninput=()=>{ $("#djerr").textContent="" } },0);
+  return w;
+}
+function devJsonText(){ const o={enabled:!!DEV.enabled}; for(const s of DEV_SPECS) o[s.key]=DEV[s.key]; return JSON.stringify(o,null,2) }
+function devSyncJson(force){ const t=$("#djson"); if(t&&(force||document.activeElement!==t)) t.value=devJsonText() }
+function devCopy(){
+  const t=$("#djson"); if(!t) return;
+  const done=()=>{ const b=$("#djcopy"); if(b){ b.textContent="Copied"; setTimeout(()=>{ if(b) b.textContent="Copy" },1200) } };
+  try{ navigator.clipboard.writeText(t.value).then(done,()=>{ t.select(); document.execCommand("copy"); done() }) }catch(_){ t.select(); try{ document.execCommand("copy") }catch(__){} done() }
+}
+function devApplyJson(){
+  const err=$("#djerr"); let o;
+  try{ o=JSON.parse($("#djson").value); if(!o||typeof o!=="object"||Array.isArray(o)) throw 0 }catch(_){ err.textContent="Not valid JSON"; return }
+  if(typeof o.enabled==="boolean") DEV.enabled=o.enabled;
+  for(const s of DEV_SPECS) if(s.key in o) DEV[s.key]=devFix(s,o[s.key]);
+  err.textContent=""; applyDev(true); devRefresh(); devSyncJson(true);
+}
+async function devStats(){
+  const m=$("#devmodal");
+  if(!m.classList.contains("on")||DEVUI.tab!=="debug"||DEVUI.q.trim()||DEVUI.mode!=="all"||!$("#dlive")){ if(!m.classList.contains("on")){ clearInterval(DEVUI.timer); DEVUI.timer=0 } return }
+  if(!apiReady()||typeof api().dev_stats!=="function") return;
+  let d; try{ d=await api().dev_stats() }catch(_){ return }
+  if(!d||!$("#dlive")) return;
+  const mu=d.music, ly=d.lyrics||{used:0,cap:0,blocked:0};
+  const tiles=[
+    ["Discord updates",mu?mu.used+" / "+mu.cap:"–",!!mu&&mu.used>=mu.cap],
+    ["Next update in",mu?mu.next.toFixed(1)+" s":"–"],
+    ["Last update",mu&&mu.sent_ago!=null?mu.sent_ago+" s ago":"–"],
+    ["Presence site",(mu&&mu.site)||"–"],
+    ["Lyric requests",ly.used+" / "+ly.cap,ly.blocked>0],
+    ["Lyrics cooldown",ly.blocked>0?ly.blocked+" s":"none",ly.blocked>0],
+    ["Glow audio",d.glow?"running":"off"],
+    ["Log lines",String((d.log||[]).length)]
+  ];
+  const live=$("#dlive"); live.textContent="";
+  for(const [k,v,hot] of tiles){ const t=el("div","dstat"+(hot?" hot":"")), a=el("span"), b=el("b"); a.textContent=k; b.textContent=v; t.append(a,b); live.appendChild(t) }
+  const log=$("#dlog"), stick=log.scrollTop+log.clientHeight>=log.scrollHeight-8;
+  log.textContent=(d.log||[]).map(([t,x])=>new Date(t*1000).toLocaleTimeString([],{hour12:false})+"  "+x).join("\n")||(dv("log_events",false)?"Nothing yet":"Turn on “Keep an event log”");
+  if(stick) log.scrollTop=log.scrollHeight;
+}
+function devOpen(){
+  $("#devmodal").classList.add("on"); $("#devon").classList.toggle("on",!!DEV.enabled); $("#devon").setAttribute("aria-checked",!!DEV.enabled);
+  devBuildTabs(); devBuildList();
+  clearInterval(DEVUI.timer); DEVUI.timer=setInterval(devStats,1000);
+}
+function devClose(){ $("#devmodal").classList.remove("on"); clearInterval(DEVUI.timer); DEVUI.timer=0 }
+$("#devbtn").onclick=()=>{ DEVUI.q=""; DEVUI.mode="all"; $("#devq").value=""; devOpen() };
+$("#devx").onclick=$("#devdone").onclick=devClose;
+$("#devmodal").onmousedown=e=>{ if(e.target.id==="devmodal") devClose() };
+$("#devon").onclick=()=>{ DEV.enabled=!DEV.enabled; applyDev(true); devRefresh() };
+$("#devreset").onclick=()=>devReset(DEV_SPECS);
+$("#devresettab").onclick=()=>devReset(devVisible());
+$("#devmode").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; DEVUI.mode=b.dataset.m; devBuildList(); $("#devbody").scrollTop=0; devStats() };
+$("#devtabs").onclick=e=>{ const b=e.target.closest(".dtab"); if(!b) return; DEVUI.tab=b.dataset.t; DEVUI.mode="all"; DEVUI.q=""; $("#devq").value=""; devBuildList(); $("#devbody").scrollTop=0; devStats() };
+$("#devq").oninput=e=>{ DEVUI.q=e.target.value; devBuildList(); $("#devbody").scrollTop=0 };
+renderDev();
+
 const t0=Date.now();
 setTimeout(()=>{ const t=$("#splashtext"); if(t) t.textContent="Still starting…" },7000);
+
+/* ---------- intro + tour ---------- */
+const IN={on:false,use:{game:false,music:false},i:0,change:{}};
+const INI={
+  game:'<svg viewBox="0 0 16 16"><rect x="1.3" y="4.6" width="13.4" height="7.4" rx="3.7"/><path d="M4.7 6.8v3.1M3.15 8.35h3.1M10.8 7.7h.01M12.4 9.2h.01"/></svg>',
+  music:'<svg viewBox="0 0 16 16"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="10.5" r="1.6"/></svg>',
+  ok:'<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg>',
+  img:'<svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3"/><path d="M3 12l3.5-3.5L9 11l2-2 2 2"/></svg>',
+  disc:'<svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4a.5.5 0 00.77.42l8.1-5.2a.5.5 0 000-.84l-8.1-5.2a.5.5 0 00-.77.42z"/></svg>',
+  key:'<svg viewBox="0 0 16 16"><circle cx="5.2" cy="10.8" r="2.7"/><path d="M7.2 8.8L13.5 2.5M11 5l1.8 1.8M9.3 6.7l1.4 1.4"/></svg>',
+  web:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg>'
+};
+const IN_URL={imgbb:"https://api.imgbb.com/",spotify:"https://developer.spotify.com/dashboard",store:"https://chromewebstore.google.com/detail/gfoikkdnehlllimnmmjbpbigngoamnlp"};
+const inCfg=()=>S.cfg||{};
+const inDone={ // what each page asks for, and whether it is all set already
+  game:()=>!!inCfg().imgbb_key,
+  spotify:()=>!!(inCfg().desktop_spotify&&inCfg().spotify_id&&inCfg().spotify_secret),
+  ext:()=>!!inCfg().ext_on
+};
+const inSummary={
+  game:()=>"ImgBB key set",
+  spotify:()=>"Spotify app on · Client ID and Secret set",
+  ext:()=>"Extension allowed"
+};
+const inSw=(k,label,txt)=>`<div class="in-item in-sw" data-sw="${k}" role="switch" tabindex="0" aria-checked="${!!inCfg()[k]}"><div class="in-hd"><span class="lead">${INI[k==="ext_on"?"web":"music"]}</span><b>${label}</b><span class="tg${inCfg()[k]?" on":""}"></span></div><p>${txt}</p></div>`;
+const inField=(k,ph,pw)=>`<label class="field plain"><input data-k="${k}" ${pw?'type="password" ':""}placeholder="${ph}" spellcheck="false" autocomplete="off"></label>`;
+const inSet=(pg)=>`<div class="in-set"><span class="lead on">${INI.ok}</span><div class="tx"><b>Already set up</b><small>${inSummary[pg]()}</small></div><button class="btn sm ghost" data-act="change" type="button">Change</button></div>`;
+const INPAGE={
+  welcome:()=>`<h2 id="introh">What will you use ANY-PRESENCE for?</h2><div class="in-sub">Pick one or both.</div>
+    <div class="in-cards">
+      <button class="in-card${IN.use.game?" on":""}" data-use="game" type="button" aria-pressed="${IN.use.game}"><span class="tick">${INI.ok}</span><span class="ic">${INI.game}</span><b>Game presence</b><small>Show the game or program you're playing.</small></button>
+      <button class="in-card${IN.use.music?" on":""}" data-use="music" type="button" aria-pressed="${IN.use.music}"><span class="tick">${INI.ok}</span><span class="ic">${INI.music}</span><b>Music presence</b><small>Show the song playing on Spotify or SoundCloud.</small></button>
+    </div>`,
+  game:()=>`<h2>Game presence</h2>
+    <div class="in-need"><span class="lead">${INI.disc}</span><span>Discord open on this PC, with Activity Status on in its settings.</span></div>
+    ${inDone.game()&&!IN.change.game?inSet("game"):`<div class="in-item"><div class="in-hd"><span class="lead">${INI.img}</span><b>ImgBB API key</b><span class="in-tag${inCfg().imgbb_key?" ok":""}">${inCfg().imgbb_key?"Set":"Optional"}</span></div>
+      <p>Shows your own images and program icons on Discord. Get a free key at <a data-url="${IN_URL.imgbb}">api.imgbb.com</a>: sign up, then “Get API key”.</p>
+      <div class="in-fields one">${inField("imgbb_key","Key",true)}</div></div>`}`,
+  spotify:()=>`<h2>Spotify app</h2>
+    ${inDone.spotify()&&!IN.change.spotify?inSet("spotify"):`${inSw("desktop_spotify","Show what I play","Shows the song playing in the Spotify desktop app.")}
+    <div class="in-item"><div class="in-hd"><span class="lead">${INI.key}</span><b>Spotify keys</b><span class="in-tag${inCfg().spotify_id&&inCfg().spotify_secret?" ok":""}">${inCfg().spotify_id&&inCfg().spotify_secret?"Set":"Optional"}</span></div>
+      <p>For the exact cover right away. Needs Spotify Premium. Create an app at <a data-url="${IN_URL.spotify}">developer.spotify.com/dashboard</a> (any name; redirect URI <b>http://127.0.0.1:3000/callback</b>), then copy the Client ID and Client Secret from its Settings.</p>
+      <div class="in-fields">${inField("spotify_id","Client ID",false)}${inField("spotify_secret","Client Secret",true)}</div></div>`}`,
+  ext:()=>`<h2>Browser extension</h2>
+    ${inDone.ext()&&!IN.change.ext?inSet("ext"):`<div class="in-item"><div class="in-hd"><span class="lead">${INI.web}</span><b>Extension</b><span class="in-tag">Optional</span></div>
+      <p>Shows Spotify and SoundCloud from your browser, and controls them. Not needed for the Spotify app. <a data-url="${IN_URL.store}">Get it on the Chrome Web Store</a>.</p></div>
+    ${inSw("ext_on","Allow the extension","Lets the extension talk to this app on your PC.")}`}`,
+  end:()=>`<div class="in-end"><span class="ic">${INI.ok}</span><h2>You're all set</h2><p>Want a quick look at the buttons?</p></div>`
+};
+function inPages(){ const p=["welcome"]; if(IN.use.game) p.push("game"); if(IN.use.music) p.push("spotify","ext"); p.push("end"); return p }
+function inErr(t){ const e=$("#inerr"); if(e) e.textContent=t||"" }
+function inRender(){
+  const pages=inPages(); IN.i=Math.max(0,Math.min(IN.i,pages.length-1)); const pg=pages[IN.i], b=$("#inbody");
+  $("#indots").innerHTML=pages.map((_,k)=>`<i class="${k===IN.i?"on":k<IN.i?"done":""}"></i>`).join("");
+  b.innerHTML=INPAGE[pg]()+(pg==="spotify"||pg==="ext"?'<div class="in-err" id="inerr"></div>':""); b.scrollTop=0;
+  $("#inback").disabled=IN.i===0;
+  const end=pg==="end"; $("#indone").hidden=!end;
+  $("#innext").textContent=end?"Show me around":"Next";
+  $("#innext").disabled=pg==="welcome"&&!IN.use.game&&!IN.use.music;
+  b.querySelectorAll("a[data-url]").forEach(a=>a.onclick=e=>{e.preventDefault(); api().open_link(a.dataset.url)});
+  b.querySelectorAll("input[data-k]").forEach(i=>{ i.value=inCfg()[i.dataset.k]||"";
+    let t; i.oninput=()=>{ clearTimeout(t); t=setTimeout(()=>{ const k=i.dataset.k; S.cfg[k]=i.value.trim(); api().set_setting(k,S.cfg[k]); renderSettings() },300) } });
+  b.querySelectorAll("[data-use]").forEach(c=>c.onclick=()=>{ IN.use[c.dataset.use]=!IN.use[c.dataset.use]; inRender() });
+  b.querySelectorAll("[data-sw]").forEach(r=>{ const go=()=>inToggle(r); r.onclick=go; r.onkeydown=e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); go() } } });
+  const ch=b.querySelector("[data-act=change]"); if(ch) ch.onclick=()=>{ IN.change[pg]=true; inRender() };
+}
+async function inToggle(row){
+  if(row.dataset.busy) return; row.dataset.busy="1";
+  const k=row.dataset.sw, was=!!S.cfg[k]; S.cfg[k]=!was; inPaintSw(row,k); renderSettings(); inErr("");
+  try{
+    const r=await api().set_setting(k,!was);
+    if(r&&r.error){ S.cfg[k]=was; inPaintSw(row,k); renderSettings(); inErr(r.error) }
+  }finally{ delete row.dataset.busy }
+}
+function inPaintSw(row,k){ row.setAttribute("aria-checked",!!S.cfg[k]); row.querySelector(".tg").classList.toggle("on",!!S.cfg[k]) }
+function inUseKey(){ return IN.use.game&&IN.use.music?"both":IN.use.game?"game":IN.use.music?"music":"" }
+function inNext(){
+  const pages=inPages(), pg=pages[IN.i];
+  if(pg==="welcome"){ const u=inUseKey(); if(!u) return; if(S.cfg.intro_use!==u){ S.cfg.intro_use=u; api().set_setting("intro_use",u) } }
+  if(pg==="end"){ inGoTour(); return }
+  IN.i++; inRender();
+}
+async function inGoTour(){
+  $("#innext").disabled=true; $("#indone").disabled=true; $("#inback").disabled=true;
+  let r; try{ r=await tourScan() }catch(e){ r={steps:[],from:tourTab()} }
+  $("#indone").disabled=false; closeIntro();
+  if(r.steps.length) tourStart(r.steps,r.from);
+}
+function inBack(){ if(IN.i>0){ IN.i--; inRender() } }
+function openIntro(){
+  if(T.on) tourEnd();
+  const c=inCfg(), u=c.intro_use;
+  IN.use={game:u==="game"||u==="both",music:u==="music"||u==="both"};
+  if(!u){ IN.use.music=!!(c.desktop_spotify||c.ext_on||c.spotify_id); IN.use.game=!!((c.recent||[]).length||(c.apps||[]).length||c.imgbb_key) }
+  IN.on=true; IN.i=0; IN.change={}; $("#intro").classList.add("on"); inRender();
+}
+function closeIntro(){
+  IN.on=false; $("#intro").classList.remove("on");
+  if(S.cfg&&!S.cfg.intro_seen){ S.cfg.intro_seen=true; api().set_setting("intro_seen",true) }
+}
+function introAuto(){ if(S.cfg&&S.cfg.intro_seen===false&&!IN.on&&!T.on) openIntro() }
+$("#inskip").onclick=closeIntro; $("#indone").onclick=closeIntro;
+$("#innext").onclick=inNext; $("#inback").onclick=inBack;
+$("#introbtn").onclick=openIntro;
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&IN.on&&!T.on){ e.preventDefault(); closeIntro() } });
+
+/* the tour: the real buttons, one at a time */
+const T={on:false,steps:[],i:0,dir:1,from:"presence",raf:0,key:"",el:null,run:0};
+const TS={
+  game:[
+    {tab:"presence",sel:[".bfind",".bfind .row"],t:"<b>Search</b> a game. Its title and icon fill in by themselves."},
+    {tab:"presence",sel:[".bpg","#prog"],t:"Or pick a program that's open (<b>Running</b>), or find its .exe (<b>Browse</b>)."},
+    {tab:"presence",sel:"#card",t:"This is what Discord shows. Click the title or the status line to edit them."},
+    {tab:"presence",sel:".iconurl",t:"Your own icon: paste a link, drop an image or choose a file."},
+    {tab:"presence",sel:".dr2",t:"<b>Window title</b> and <b>Media info</b> use what the program shows as the status."},
+    {tab:"presence",sel:()=>$("#btnsbtn").closest(".dr"),t:"<b>Add link</b> puts up to two buttons on your presence."},
+    {tab:"presence",sel:".bon .secr",t:"<b>Advanced options</b> changes how it looks on Discord. <b>Clear</b> empties the preview, search and program."},
+    {tab:"presence",sel:"#keep",t:"<b>Add to My Games</b> keeps it for later. <b>Save to My apps</b> starts it by itself when the program opens."},
+    {tab:"presence",sel:".bact .actions",t:"<b>Start</b> shows it on Discord, <b>Update</b> applies changes, <b>Stop</b> removes it."}
+  ],
+  music:[
+    {tab:"music",sel:"#msites",t:"Pick the site. Everything below applies to it."},
+    {tab:"music",sel:".mbar",t:"What's playing. Previous, play/pause and next control Spotify and web players."},
+    {tab:"music",sel:"#mlpanel",t:"Synced lyrics follow the song. <b>Change</b> picks other lyrics."},
+    {tab:"music",sel:"#mglow",t:"<b>Glow</b> makes the border glow with the music."},
+    {tab:"music",sel:"#mrows",t:"How it looks on Discord: what the status says, the cover, and Listening or Watching."},
+    {tab:"music",sel:"#mtoggles",t:"<b>Show on Discord</b> turns the site on or off. <b>Button</b> adds a Listen button. <b>Clean titles</b> removes “(Official Video)” and the like."},
+    {tab:"music",sel:"#madv",t:"<b>Advanced options</b> lays out the presence your way."}
+  ],
+  tail:[
+    {sel:".rail",t:"<b>My apps</b> starts saved programs by itself. <b>My Games</b> keeps your games and time played. <b>Settings</b> and <b>Help</b> are here too."},
+    {sel:"#introbtn",t:"Open this intro again from here."}
+  ]
+};
+const tourVis=e=>{ if(!e||!e.isConnected||e.closest("[hidden]")) return false; const r=e.getBoundingClientRect(); return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=="hidden" };
+const tourEl=s=>{ try{
+  if(typeof s.sel==="function") return s.sel();
+  if(Array.isArray(s.sel)){ const all=s.sel.map(q=>$(q)); return all.find(tourVis)||all.find(Boolean)||null }
+  return $(s.sel) }catch(e){ return null } };
+const tourTab=()=>($(".rail-btn.on[data-tab]")||{dataset:{tab:"presence"}}).dataset.tab;
+async function tourScan(){ // which steps can be shown right now: the numbering only counts those
+  const all=[...(IN.use.game?TS.game:[]),...(IN.use.music?TS.music:[]),...TS.tail], keep=new Set(), from=tourTab();
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  for(const tab of [...new Set(all.filter(s=>s.tab).map(s=>s.tab))]){
+    showTab(tab); await sleep(tab==="music"?380:120);
+    const mine=all.filter(s=>s.tab===tab); let ok=mine.filter(s=>tourVis(tourEl(s)));
+    if(ok.length<mine.length){ await sleep(450); ok=mine.filter(s=>tourVis(tourEl(s))) }
+    ok.forEach(s=>keep.add(s));
+  }
+  showTab(from);
+  all.filter(s=>!s.tab&&tourVis(tourEl(s))).forEach(s=>keep.add(s));
+  return {steps:all.filter(s=>keep.has(s)),from};
+}
+function tourStart(steps,from){
+  T.steps=steps; T.on=true; T.run++; T.from=from; document.body.classList.add("touring");
+  $("#tour").hidden=false; $("#tourhole").classList.add("snap"); $("#tourtip").classList.add("snap"); T.key="";
+  tourGo(0,1); tourLoop();
+}
+async function tourGo(i,dir){
+  const run=T.run; T.dir=dir;
+  while(i>=0&&i<T.steps.length){
+    const s=T.steps[i]; let waited=false;
+    if(s.tab&&!$("#page-"+s.tab).classList.contains("on")){ showTab(s.tab); waited=true }
+    let e=tourEl(s);
+    for(let n=0;n<(waited?12:2)&&!tourVis(e);n++){ await new Promise(r=>setTimeout(r,60)); if(run!==T.run||!T.on) return; e=tourEl(s) }
+    if(tourVis(e)){
+      T.i=i; T.el=e; e.scrollIntoView({block:"nearest",inline:"nearest"});
+      $("#tourtext").innerHTML=s.t; $("#tourn").textContent=`${i+1} / ${T.steps.length}`;
+      const last=i===T.steps.length-1; $("#tournext").textContent=last?"Done":"Next"; $("#tourskip").hidden=last; $("#tourback").disabled=i===0;
+      T.key=""; tourPlace(); if(!$("#tourtip").contains(document.activeElement)) $("#tournext").focus({preventScroll:true}); return;
+    }
+    i+=dir;
+  }
+  if(dir<0&&T.steps[T.i]) tourGo(T.i,1); // nothing before this one can be shown: stay
+  else tourEnd();
+}
+function tourPlace(){
+  if(!T.on||!T.el) return;
+  if(!T.el.isConnected){ T.el=tourEl(T.steps[T.i]); if(!T.el) return }
+  const r=T.el.getBoundingClientRect(), vw=innerWidth, vh=innerHeight, pad=6, m=10, g=12;
+  const L=Math.max(r.left-pad,4), U=Math.max(r.top-pad,4), R=Math.min(r.right+pad,vw-4), B=Math.min(r.bottom+pad,vh-4);
+  const tip=$("#tourtip"), tw=tip.offsetWidth, th=tip.offsetHeight;
+  const sp={right:vw-R-m,left:L-m,bottom:vh-B-m,top:U-m};
+  const side=["bottom","right","top","left"].find(s=>(s==="bottom"||s==="top")?sp[s]>=th+g:sp[s]>=tw+g);
+  let x,y; const cx=L+(R-L)/2-tw/2, cy=U+(B-U)/2-th/2;
+  if(side==="bottom"){ x=cx; y=B+g } else if(side==="top"){ x=cx; y=U-g-th } else if(side==="right"){ x=R+g; y=cy } else if(side==="left"){ x=L-g-tw; y=cy } else { x=cx; y=B-th-14 }
+  x=Math.round(Math.max(m,Math.min(x,vw-tw-m))); y=Math.round(Math.max(m,Math.min(y,vh-th-m)));
+  const key=[L,U,R,B,x,y].map(Math.round).join(",");
+  if(key===T.key) return; T.key=key;
+  const hole=$("#tourhole"); hole.style.cssText=`left:${L}px;top:${U}px;width:${R-L}px;height:${B-U}px`;
+  tip.style.transform=`translate(${x}px,${y}px)`;
+  if(hole.classList.contains("snap")) requestAnimationFrame(()=>requestAnimationFrame(()=>{ hole.classList.remove("snap"); tip.classList.remove("snap") }));
+}
+function tourLoop(){ cancelAnimationFrame(T.raf); const f=()=>{ if(!T.on) return; tourPlace(); T.raf=requestAnimationFrame(f) }; T.raf=requestAnimationFrame(f) }
+function tourEnd(){
+  if(!T.on) return; T.on=false; T.run++; cancelAnimationFrame(T.raf); $("#tour").hidden=true; T.el=null; document.body.classList.remove("touring");
+  if(T.from&&!$("#page-"+T.from).classList.contains("on")) showTab(T.from);
+}
+$("#tournext").onclick=()=>{ if(T.i>=T.steps.length-1) tourEnd(); else tourGo(T.i+1,1) };
+$("#tourback").onclick=()=>{ if(T.i>0) tourGo(T.i-1,-1) };
+$("#tourskip").onclick=tourEnd;
+const keyTrap=(e,box)=>{ const f=$$(box).filter(x=>!x.disabled&&!x.hidden&&x.offsetParent!==null); if(!f.length) return;
+  const i=f.indexOf(document.activeElement); f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus() };
+document.addEventListener("keydown",e=>{
+  if(T.on){
+    const onBtn=!!(e.target.closest&&e.target.closest("#tourtip button"));
+    if(e.key==="Tab") keyTrap(e,"#tourtip button");
+    else if(e.key==="Escape") tourEnd();
+    else if(e.key==="ArrowRight") $("#tournext").click();
+    else if(e.key==="ArrowLeft") $("#tourback").click();
+    else if(e.key==="Enter"||e.key===" "){ if(onBtn) return; if(e.key==="Enter") $("#tournext").click() }
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  }else if(IN.on&&e.key==="Tab"){ keyTrap(e,"#intro button, #intro input, #intro [tabindex='0']"); e.preventDefault() }
+},true);
+
+
+const MAXC=matchMedia("(min-width:1200px) and (min-height:700px)");
+function cardsSync(){ // maximized: every section of Help and Settings is open and stays open
+  $$(".sg, #page-help .acc").forEach(d=>{ const s=d.firstElementChild;
+    if(MAXC.matches){ if(d.dataset.pre===undefined) d.dataset.pre=d.open?"1":"0"; d.open=true; s.tabIndex=-1 }
+    else if(d.dataset.pre!==undefined){ d.open=d.dataset.pre==="1"; delete d.dataset.pre; s.removeAttribute("tabindex") } });
+}
+MAXC.addEventListener("change",cardsSync); cardsSync();
+$$(".sg>summary, #page-help .acc>summary").forEach(s=>s.addEventListener("click",e=>{ if(MAXC.matches) e.preventDefault() }));
+
 let booted=false, booting=false;
 const apiReady=()=>!!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.state==="function");
 async function boot(){
   if(booted||booting||!apiReady()) return; booting=true;
   try{
-    const st=await api().state(); S.cfg=st; S.running=st.running; S.startedAt=st.started_at;
+    const st=await api().state(); S.cfg=st; if(st.dev&&typeof st.dev==="object"){ Object.assign(DEV,st.dev); setDevSchema(st.dev_schema); renderDev() } S.running=st.running; S.startedAt=st.started_at;
     renderSettings(); renderThemes(); applyTheme(st.theme); renderCard(); renderApps(); warmBanners();
-    booted=true;
+    booted=true; setTimeout(()=>{ try{ introAuto() }catch(e){ console.error(e) } },1100);
     setTimeout(()=>{ const sp=$("#splash"); sp.classList.add("hide"); setTimeout(()=>sp.remove(),400) }, Math.max(0, 700-(Date.now()-t0)));
   }catch(e){ console.error(e) }
   booting=false;
@@ -2465,7 +3829,7 @@ window.addEventListener("pywebviewready",boot);
 let activityBridgeAt=0;
 function reportUiActivity(){
   if(document.hidden || !windowAppVisible || !apiReady()) return;
-  const now=Date.now(); if(now-activityBridgeAt<6000) return;
+  const now=Date.now(); if(now-activityBridgeAt<dv("ui_ping_s",6)*1000) return;
   activityBridgeAt=now;
   try{ api().activity(); }catch(_){}
 }
