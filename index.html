@@ -870,6 +870,8 @@ main{padding:10px 28px 22px}
 
 /* the "?" in a Music row no longer pokes 4px out of its box; the glyph keeps its place */
 .mrl .q{margin-right:0}.mrl .q svg{transform:translateX(4px)}
+/* maximized: the Lyrics header (note, Glow, ?, Done) floats over the top of the lyrics box, so the lyric search starts under it */
+@media (min-width:1200px) and (min-height:700px){.mpick{padding-top:58px}}
 </style>
 </head>
 <body>
@@ -3116,7 +3118,7 @@ function renderMusic(){
   const d=M.data; if(!d) return;
   const site=musicSite(), s=d.sites[site]; if(!s) return;
   const n=d.now, video=s.music===false, nm=n&&d.sites[n.site], canLyr=!!nm&&nm.music!==false;
-  const sk=n?n.site+"|"+n.title+"|"+n.artist:"";
+  const sk=n?n.site+"|"+n.title+"|"+(n.artist_id??n.artist):"";
   if(sk!==M.song){ M.song=sk; M.pos=0; M.known=false; M.idx=-2; M.picking=false; M.linesId=0; M.lines=[]; M.linesDone=true; M.lshape=""; M.settled=false; M.lsig=""; $("#mq").value=""; ORB.list=[]; ORB.acc=0 }
   // the song playing and the site being edited
   const ss=JSON.stringify([Object.keys(d.sites).map(k=>d.sites[k].name),site]);

@@ -53,7 +53,7 @@ def apply_network(mode):
 
 APP_NAME = "ANY-PRESENCE"
 WINDOW_SIZE = (960, 635)  # the normal size; the maximize button fills the screen's work area
-APP_VERSION = "1.6.0" # app version @_@
+APP_VERSION = "1.6.1" # app version @_@
 DEFAULT_APP_ID = "1557320467474292756"  # used unless the person adds their own in Settings
 UPDATE_REPO = "ih3l/ANY-PRESENCE-releases"  # public repo used to check for the updates
 UPDATE_ASSET = "ANY-PRESENCE.exe"
@@ -2643,6 +2643,7 @@ class MusicPresence:
                 d0 = float(d0) if isinstance(d0, (int, float)) and 0 < d0 < 86400 else None
                 img0 = data.get("image")
                 self._now = {"site": data["site"], "local": bool(local), "title": clip_text(str(data["title"])), "artist": clip_text(str(data.get("artist") or "")),
+                             "artist_id": clip_text(str(data.get("artist_main") or data.get("artist") or "")),
                              "image": spotify_hires(img0) if host_matches(img0, site["images"]) else None, "playing": bool(data.get("playing")),
                              "start": (now - p0) if data.get("playing") and p0 is not None else None, "duration": d0, "at": now}
             if not cfg["enabled"] or not sc["on"] or not data.get("title") or (self.api._running and not cfg["with_game"]):
@@ -2658,6 +2659,7 @@ class MusicPresence:
 
             playing = bool(data.get("playing"))
             title, artist = str(data["title"]), str(data.get("artist") or "")
+            ident = str(data.get("artist_main") or artist)  # the song is told apart by this, even when the app's list of artists grows
             music = site.get("music", True)
             if sc.get("clean") and music:
                 title, artist = clean_track(title, artist)
@@ -2704,11 +2706,12 @@ class MusicPresence:
                     kw.pop("end", None)
                 kind_out = lay["type"]
             lyrics_on = layout_uses({"music": lay}, "lyric", "next") if lay else sc["status"] == "lyrics"
-            key = (data["site"], title, artist, playing, icon, sc["status"], sc["nolyrics"], sc["kind"], bool(kw.get("buttons")), bool(dur),
-                   json.dumps(lay, sort_keys=True) if lay else None)
+            same = (clip_text(ident) or None) if data.get("artist_main") else artist
+            key = (data["site"], title, same, playing, icon, sc["status"], sc["nolyrics"], sc["kind"], bool(kw.get("buttons")), bool(dur),
+                   json.dumps(lay, sort_keys=True) if lay else None, artist)
             track = {"on": lyrics_on and playing, "mode": lyrics_on, "layout": lay, "ctx": ctx, "site": data["site"],
-                     "title": str(data["title"]), "artist": str(data.get("artist") or ""),
-                     "song": f"{data['site']}|{str(data['title']).lower()}|{str(data.get('artist') or '').lower()}"[:300],
+                     "title": str(data["title"]), "artist": ident,
+                     "song": f"{data['site']}|{str(data['title']).lower()}|{ident.lower()}"[:300],
                      "dur": dur, "start_mono": (mono - pos) if (playing and pos is not None) else None,
                      "artist_line": artist}
 
@@ -2832,8 +2835,9 @@ class MusicPresence:
         if t:
             return {**t, "mode": True}
         if n:
-            return {"title": n["title"], "artist": n["artist"], "dur": n["duration"], "mode": True, "site": n["site"],
-                    "song": f"{n['site']}|{n['title'].lower()}|{n['artist'].lower()}"[:300]}
+            who = n.get("artist_id", n["artist"])
+            return {"title": n["title"], "artist": who, "dur": n["duration"], "mode": True, "site": n["site"],
+                    "song": f"{n['site']}|{n['title'].lower()}|{who.lower()}"[:300]}
         return None
 
     def lyric_lines(self, lid):
@@ -3147,23 +3151,38 @@ def _spotify_access_token(client_id, secret, force=False, rejected_token=None):
         return token
 
 
-def spotify_cover(client_id, secret, title, artist, duration=None):
-    """Find the correct cover using Spotify's official Search API and Client Credentials.
+def _artists_fit(artist, names):
+    """Are these the artists of the song the app reported? The app gives the first one, so most of its words are in the list."""
+    mine = _words(artist)
+    if not mine:  # a name with no letters at all: it has to be one of them as it is
+        low = str(artist or "").casefold().strip()
+        return bool(low) and any(low == n.casefold().strip() for n in names)
+    theirs = set()
+    for n in names:
+        theirs |= _words(n)
+    return len(mine & theirs) / len(mine) >= 0.7
+
+
+def spotify_track(client_id, secret, title, artist, duration=None):
+    """Spotify's own entry for the song, from its official Search API and Client Credentials:
+    {"cover": its 640 px cover ("" when there is none), "artists": every artist's name (the desktop app names only the
+    first), "ok": Spotify answered, so an empty result is a final "no such song" and False is worth asking again later}.
 
     Failures remain retryable. 401 refreshes the cached token once; 429 respects Retry-After.
     """
+    res = {"cover": "", "artists": [], "ok": False}
     try:
         if not client_id or not secret or not title or not artist:
-            return ""
+            return res
         now = time.monotonic()
         with _SPOTIFY_API_COOLDOWN_LOCK:
             if now < _SPOTIFY_API_COOLDOWN["until"]:
-                return ""
+                return res
         token = _spotify_access_token(client_id, secret)
         if not token:
-            return ""
+            return res
 
-        best, best_score = "", None
+        best_score = None
         for q in (f'track:"{title}" artist:"{artist}"', f"{title} {artist}"):
             # A single 401 can happen if the token expired just before the request reached Spotify.
             for attempt in range(2):
@@ -3177,18 +3196,18 @@ def spotify_cover(client_id, secret, title, artist, duration=None):
                     token = _spotify_access_token(client_id, secret, force=True, rejected_token=token)
                     if token:
                         continue
-                    return best
+                    return res
                 break
             if response.status_code == 401:
                 # The single refresh attempt did not restore authorization; don't hammer the API
                 # with the same invalid token for the broader fallback query.
-                return best
+                return res
             if response.status_code == 429:
                 _spotify_set_cooldown(_spotify_retry_seconds(response))
-                return best
+                return res
             if response.status_code >= 500:
                 _spotify_set_cooldown(15.0)
-                return best
+                return res
             if not response.ok:
                 continue
             try:
@@ -3200,21 +3219,33 @@ def spotify_cover(client_id, secret, title, artist, duration=None):
                 image_url = str(images[0].get("url") or "") if images else ""
                 if not host_matches(image_url, ("scdn.co",)):
                     continue
+                names = []
+                for a in item.get("artists") or []:
+                    n = a.get("name") if isinstance(a, dict) else None
+                    n = n.strip() if isinstance(n, str) else ""
+                    if n and n.casefold() not in [x.casefold() for x in names]:
+                        names.append(n)
                 found = {
                     "trackName": item.get("name"),
-                    "artistName": ", ".join(a.get("name", "") for a in item.get("artists") or []),
+                    "artistName": ", ".join(names),
                     "duration": (item.get("duration_ms") or 0) / 1000,
                 }
                 score = lyric_match(found, title, artist, duration)
                 if score is not None and (best_score is None or score > best_score):
-                    best, best_score = spotify_hires(image_url), score
-            if best:
+                    best_score = score
+                    res["cover"] = spotify_hires(image_url)
+                    res["artists"] = names if _artists_fit(artist, names) else []
+            if res["cover"]:
                 break
-        return best
-    except requests.RequestException:
-        return ""
+        res["ok"] = True  # every search it needed was answered
+        return res
     except Exception:
-        return ""
+        return res
+
+
+def spotify_cover(client_id, secret, title, artist, duration=None):
+    """Only the cover of spotify_track."""
+    return spotify_track(client_id, secret, title, artist, duration)["cover"]
 
 
 def spotify_hires(u):
@@ -3260,6 +3291,7 @@ class SpotifyDesktop:
         self._stop = threading.Event()
         self._shown = False
         self._covers = {}  # (title, artist, duration) -> successfully resolved public URL
+        self._artists = {}  # the same key -> every artist Spotify lists for it ([] = Spotify answered, no such song)
         self._asked = {}  # key -> monotonic time of last attempt; failed lookups expire and retry
         self._cover_pending = set()  # prevents duplicate lookups while a request/upload is in flight
         self._cover_lock = threading.Lock()
@@ -3317,6 +3349,14 @@ class SpotifyDesktop:
                 await asyncio.sleep(delay)
 
     @staticmethod
+    def all_artists(main, names):
+        """What the app names (its first artist) with the others Spotify lists, written like the web page does."""
+        low = str(main or "").casefold()
+        if not names or all(n.casefold() in low for n in names):  # nothing more to add (or the app already names them all)
+            return main
+        return ", ".join(names)
+
+    @staticmethod
     def _session(manager):
         return next((s for s in manager.get_sessions() if "spotify" in str(s.source_app_user_model_id or "").lower()), None)
 
@@ -3357,7 +3397,7 @@ class SpotifyDesktop:
         except Exception:
             return None
 
-    async def _resolve_cover(self, key, props, title, artist, duration):
+    async def _resolve_cover(self, key, props, title, artist, duration, cover=True):
         """Resolve catalogue artwork and read the exact SMTC thumbnail concurrently.
 
         A temporary Spotify/Apple/ImgBB failure is not cached as a permanent empty cover.
@@ -3367,14 +3407,22 @@ class SpotifyDesktop:
         raw_task = None
         try:
             imgbb_key = bool(self.api._cfg.get("imgbb_key"))
-            if imgbb_key:
+            if imgbb_key and cover:
                 raw_task = asyncio.create_task(self._thumbnail(props))
 
             sid, secret = self.api._cfg.get("spotify_id"), self.api._cfg.get("spotify_secret")
             url = ""
             if sid and secret:
                 # Run the Spotify request while Windows reads SMTC's thumbnail stream.
-                url = await loop.run_in_executor(None, spotify_cover, sid, secret, title, artist, duration)
+                found = await loop.run_in_executor(None, spotify_track, sid, secret, title, artist, duration)
+                url = found["cover"]
+                if found["ok"]:  # Spotify answered: its artists are used from now on
+                    with self._cover_lock:
+                        self._artists[key] = found["artists"]
+                        if len(self._artists) > 250:
+                            self._artists.pop(next(iter(self._artists)), None)
+            if not cover:  # only the artists were missing: the picture is already there
+                return
 
             if url:
                 with self._cover_lock:
@@ -3445,11 +3493,14 @@ class SpotifyDesktop:
         # Duration distinguishes same-title/same-artist alternate recordings (live, remaster, radio edit).
         key = (title.casefold().strip(), artist.casefold().strip(), round(dur or 0))
         mono = time.monotonic()
+        creds = bool(self.api._cfg.get("spotify_id") and self.api._cfg.get("spotify_secret"))
         with self._cover_lock:
             image = self._covers.get(key) or None
+            names = self._artists.get(key)  # None: not asked yet, or Spotify didn't answer
             last_attempt = self._asked.get(key)
             retry_due = last_attempt is None or mono - last_attempt >= dv("cover_retry_s", self.COVER_RETRY)
-            should_lookup = (not image and key not in self._cover_pending and retry_due
+            need_cover = not image
+            should_lookup = ((need_cover or (creds and names is None)) and key not in self._cover_pending and retry_due
                              and len(self._cover_tasks) < dv("cover_tasks", self.MAX_COVER_TASKS))
             if should_lookup:
                 self._asked[key] = mono
@@ -3458,13 +3509,14 @@ class SpotifyDesktop:
                     oldest = next(iter(self._asked))
                     self._asked.pop(oldest, None)
                     self._covers.pop(oldest, None)
+                    self._artists.pop(oldest, None)
         if should_lookup:
-            task = asyncio.create_task(self._resolve_cover(key, props, title, artist, dur))
+            task = asyncio.create_task(self._resolve_cover(key, props, title, artist, dur, need_cover))
             self._cover_tasks.add(task)
             task.add_done_callback(self._cover_tasks.discard)
 
         # Never hold the activity waiting for artwork. A finished lookup is picked up on the next poll.
-        return {"site": "spotify", "title": title, "artist": artist, "playing": playing,
+        return {"site": "spotify", "title": title, "artist": self.all_artists(artist, names), "artist_main": artist, "playing": playing,
                 "position": pos, "duration": dur, "image": image,
                 "url": "https://open.spotify.com/search/" + quote(f"{artist} {title}"[:200])}
 
